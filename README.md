@@ -37,6 +37,7 @@ the exact clause behind every finding.
 
 **[Try the live demo](https://signwise-hero-7c21.azurewebsites.net/)** — no upload
 is required; rental and employment examples are included.
+Or scroll down for screenshots.
 
 ## What SignWise gives you
 
@@ -149,3 +150,17 @@ remain on the server.
 - [`docs/data-fidelity-pass.md`](docs/data-fidelity-pass.md) explains the checks that
   keep figures and quotes tied to the contract.
 - [`docs/qa-end-user-pass.md`](docs/qa-end-user-pass.md) records the end-user QA pass.
+
+## Screenshots
+
+<img width="1171" height="817" alt="Bildschirmfoto 2026-08-27 um 16 21 10" src="https://github.com/user-attachments/assets/a405bb48-2657-468b-86da-a4294672aec6" />
+
+<img width="780" height="716" alt="Bildschirmfoto 2026-08-27 um 16 19 26" src="https://github.com/user-attachments/assets/5d2e543d-b81a-4276-9e16-4f3cad96e65b" />
+
+<img width="788" height="825" alt="Bildschirmfoto 2026-08-27 um 16 19 40" src="https://github.com/user-attachments/assets/c7a9b5fe-d0e3-44a8-8ad5-cf8157199744" />
+
+<img width="781" height="742" alt="Bildschirmfoto 2026-08-27 um 16 20 27" src="https://github.com/user-attachments/assets/08dc5e1c-e2a8-43b9-a032-8d86c8ae4271" />
+
+<img width="780" height="824" alt="Bildschirmfoto 2026-08-27 um 16 20 39" src="https://github.com/user-attachments/assets/fff769ad-0a34-4c52-9c5b-db1f939662df" />
+
+
