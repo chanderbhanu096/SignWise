@@ -10,6 +10,7 @@ import { getContractCategory, getFinancialCopy, getContractSuggestions, getMoney
 import { derivedPayFor } from "../pay";
 import { chartPlan } from "../chart";
 import { Severity, MARK } from "../components/Severity";
+import { SectionIndex } from "../components/SectionIndex";
 import { Section } from "../components/Section";
 
 export function Overview({
@@ -214,8 +215,19 @@ export function Overview({
         ))}
       </dl>
 
+      <SectionIndex
+        label={s.sectionIndexLabel}
+        items={[
+          { id: "sec-points", label: s.idx.points },
+          ...(moneyState.hasAnything ? [{ id: "sec-costs", label: s.idx.costs }] : []),
+          { id: "sec-ask", label: s.idx.ask },
+          ...(analysis.dates.length > 0 ? [{ id: "sec-dates", label: s.idx.dates }] : []),
+          ...(rdCount > 0 ? [{ id: "sec-rights", label: s.idx.rights }] : []),
+        ]}
+      />
+
       {/* Findings — always open, with the attention triage as its header */}
-      <div className="card block">
+      <div className="card block" id="sec-points">
         <h2 className="section-h">
           {s.findingsHeading(findings.length)}
         </h2>
@@ -321,7 +333,7 @@ export function Overview({
         // hide it entirely. Same non-collapsible treatment as the findings card
         // above it, so the two read as equally primary rather than one looking
         // skippable next to the other.
-        <div className="card block">
+        <div className="card block" id="sec-costs">
           <h2 className="section-h">
             {fin.heading}
           </h2>
@@ -485,7 +497,7 @@ export function Overview({
       )}
 
       {/* Ask — never collapsed: it is the proof the analysis is about *this* document */}
-      <div className="card block ask-card">
+      <div className="card block ask-card" id="sec-ask">
         <h2 className="overview-card-title">{s.askHeading}</h2>
         <p className="section-sub overview-sub">
           {s.askSub}
@@ -549,7 +561,7 @@ export function Overview({
 
       {/* Dates — open when one of them is a deadline that can cost the reader */}
       {analysis.dates.length > 0 && (
-        <Section title={s.datesHeading} sub={s.datesSub} count={s.sectionCount(analysis.dates.length)} defaultOpen={hasUrgentDate}>
+        <Section id="sec-dates" title={s.datesHeading} sub={s.datesSub} count={s.sectionCount(analysis.dates.length)} defaultOpen={hasUrgentDate}>
           <ol className="timeline">
             {analysis.dates.map((d, i) => (
               <li className="tl" data-tone={d.tone} key={i}>
@@ -584,7 +596,7 @@ export function Overview({
 
       {/* Rights / duties — detail, one click away */}
       {rdCount > 0 && (
-        <Section title={s.rightsDutiesHeading} count={s.sectionCount(rdCount)}>
+        <Section id="sec-rights" title={s.rightsDutiesHeading} count={s.sectionCount(rdCount)}>
           <div className="two">
             {analysis.rights.length > 0 && (
               <div className="card">

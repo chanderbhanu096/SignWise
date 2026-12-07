@@ -3,12 +3,14 @@ import type { ReactNode } from "react";
 // A collapsible secondary section. <details> carries the expanded state, keyboard
 // support and screen-reader semantics natively — no aria bookkeeping of our own.
 export function Section({
+  id,
   title,
   sub,
   count,
   defaultOpen = false,
   children,
 }: {
+  id?: string;
   title: string;
   sub?: string;
   count?: string;
@@ -16,7 +18,7 @@ export function Section({
   children: ReactNode;
 }) {
   return (
-    <details className="sec block" open={defaultOpen}>
+    <details id={id} className="sec block" open={defaultOpen}>
       <summary className="sec-head">
         <span className="sec-titles">
           <span className="sec-title">{title}</span>

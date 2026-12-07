@@ -17,6 +17,8 @@ import { ClausePanel } from "./components/ClausePanel";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { LegalNotice } from "./components/LegalNotice";
 import logoSrc from "./assets/signwise-logo.svg";
+import { SCREEN_HASH, historyStep, screenFromHash, type DocScreen } from "./route";
+import { EXAMPLES_ONLY } from "./config";
 
 type Screen = "upload" | "analyzing" | "overview" | "original" | "decision";
 
@@ -87,6 +89,24 @@ function verifyAnalysis(a: Analysis, docText: string | null): Analysis {
   };
 }
 
+// Small line icons for the view tabs; on a phone they sit above the label in the
+// bottom bar. Drawn with a slightly uneven hand so they match the rest of the page.
+const NAV_ICON: Record<DocScreen, JSX.Element> = {
+  overview: (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <path d="M5 4.5c4.5-.4 9.5-.3 14 .2.3 5 .4 10 0 15-4.6.4-9.4.4-14 0-.4-5-.4-10 0-15.2z" />
+      <path d="M8.5 9.5h7M8.5 13h7M8.5 16.5h4" />
+    </svg>
+  ),
+  original: <span className="nav-para">§</span>,
+  decision: (
+    <svg width="24" height="22" viewBox="0 0 24 22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <path d="M2 15c3-1 4-8 6.5-8S8 15 11 15s3-5 5.5-5 1.5 3 5 2.5" />
+      <path d="M2 20.5c6-.6 13-.5 20 0" />
+    </svg>
+  ),
+};
+
 export default function App() {
   const [lang, setLang] = useState<Lang>("de");
   const [screen, setScreen] = useState<Screen>("upload");
@@ -132,6 +152,42 @@ export default function App() {
     heading?.focus({ preventScroll: true });
     if (screen !== "original") window.scrollTo({ top: 0, behavior: "instant" });
   }, [screen]);
+
+  // The pinned tab bar and section index sit below the sticky header, whose
+  // height changes with wrapping and zoom. Publish it as a CSS variable.
+  useEffect(() => {
+    const hdr = document.querySelector<HTMLElement>(".hdr");
+    if (!hdr || typeof ResizeObserver === "undefined") return;
+    const set = () => document.documentElement.style.setProperty("--hdr-h", `${hdr.offsetHeight}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(hdr);
+    return () => ro.disconnect();
+  }, []);
+
+  // The address bar follows the open view (see route.ts), so Back and Forward
+  // move between Overview, Contract text and Before you sign.
+  const analysisRef = useRef<Analysis | null>(null);
+  analysisRef.current = analysis;
+  const inDocumentNow = !!analysis && screen !== "upload" && screen !== "analyzing";
+  useEffect(() => {
+    const target = inDocumentNow ? SCREEN_HASH[screen as DocScreen] : "";
+    const step = historyStep(window.location.hash, target);
+    if (step === "none") return;
+    const url = window.location.pathname + window.location.search + target;
+    if (step === "push") window.history.pushState({ signwise: target }, "", url);
+    else window.history.replaceState(null, "", url);
+  }, [screen, inDocumentNow]);
+
+  useEffect(() => {
+    const onPop = () => {
+      const next = screenFromHash(window.location.hash);
+      if (next && analysisRef.current) setScreen(next);
+      else if (!window.location.hash) setScreen((cur) => (cur === "analyzing" ? cur : "upload"));
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
 
   function resetContract() {
     sessionRef.current.reset();
@@ -374,17 +430,26 @@ export default function App() {
             </div>
             <div className="brand-name">SignWise</div>
           </div>
-          <div className="langs" role="group" aria-label={s.languageSelector} aria-busy={translating}>
-            {langBtn("de", "DE")}
-            {langBtn("en", "EN")}
+          <div className="hdr-actions">
+            {inDocument && (
+              <button className="nav-new" onClick={() => setConfirmNew(true)} aria-label={s.newContract} title={s.newContract}>
+                <span aria-hidden="true">+</span>
+                <span className="nav-new-label" aria-hidden="true">{s.newContract}</span>
+              </button>
+            )}
+            <div className="langs" role="group" aria-label={s.languageSelector} aria-busy={translating}>
+              {langBtn("de", "DE")}
+              {langBtn("en", "EN")}
+            </div>
           </div>
         </div>
       </header>
 
       {/* The three views of one contract. They are destinations, not wizard steps —
           you can read them in any order — so they are tabs, without step numbers.
-          "New contract" is not a fourth view of this contract; it throws this one
-          away, so it sits outside the tab group and never scrolls out of reach. */}
+          The bar stays pinned while the page scrolls (at the bottom on a phone, in
+          thumb reach). "New contract" throws this contract away, so it lives in the
+          header, well away from the tabs. */}
       {inDocument && (
         <nav className="nav" aria-label={s.mockupLabel}>
           <div className="nav-tabs">
@@ -399,17 +464,11 @@ export default function App() {
                 aria-current={screen === id ? "page" : undefined}
                 onClick={go}
               >
-                {label}
+                <span className="nav-ico" aria-hidden="true">{NAV_ICON[id]}</span>
+                <span className="nav-txt">{label}</span>
               </button>
             ))}
           </div>
-          {/* aria-label carries the name in both states: the visible label is hidden
-              on a phone, and a second sr-only copy would read the name twice on
-              desktop. */}
-          <button className="nav-new" onClick={() => setConfirmNew(true)} aria-label={s.newContract} title={s.newContract}>
-            <span aria-hidden="true">+</span>
-            <span className="nav-new-label" aria-hidden="true">{s.newContract}</span>
-          </button>
         </nav>
       )}
 
@@ -438,11 +497,14 @@ export default function App() {
           </div>
         </div>
       )}
+      {/* A prepared example is marked with a small stamp and one line, not a
+          four-line banner pushing every screen down. */}
       {source === "sample" && inDocument && (
-        <div className="banner banner-busy result-notice">
-          <div className="banner-in">
-            {lang === "de" ? "Beispielvertrag · Diese Erklärung ist vorbereitet. Laden Sie einen eigenen Vertrag hoch, um ihn analysieren zu lassen." : "Example contract · This explanation is prepared. Upload your own contract to have it analysed."}
-          </div>
+        <div className="sample-mark">
+          <span className="sample-stamp" aria-hidden="true">{lang === "de" ? "MUSTER" : "SAMPLE"}</span>
+          <span className="sample-note">
+            {lang === "de" ? "Vorbereitetes Beispiel. Eigene Verträge werden neu analysiert." : "Prepared example. Your own contracts are analysed fresh."}
+          </span>
         </div>
       )}
       {source === "upload" && inDocument && !docText && (
@@ -464,7 +526,7 @@ export default function App() {
 
       <main>
         {screen === "upload" && (
-          <Upload lang={lang} onUpload={startUpload} onExample={startExample} onEmploymentExample={startEmploymentExample} loadingExample={loadingExample} error={error ? errMessage(error, lang) : null} />
+          <Upload lang={lang} examplesOnly={EXAMPLES_ONLY} onUpload={startUpload} onExample={startExample} onEmploymentExample={startEmploymentExample} loadingExample={loadingExample} error={error ? errMessage(error, lang) : null} />
         )}
         {screen === "analyzing" && <Analyzing lang={lang} phase={phase} filename={filename} onCancel={() => { resetContract(); setScreen("upload"); }} />}
         {screen === "overview" && analysis && (
@@ -495,7 +557,6 @@ export default function App() {
             selectedClauseId={selectedInDoc}
             onSelectClause={selectClause}
             onOpenClause={openClause}
-            onBack={() => setScreen("overview")}
           />
         )}
         {screen === "decision" && analysis && (

@@ -39,6 +39,8 @@ interface Strings {
   disclaimerLong: string;
   screens: { overview: string; original: string; decision: string };
   mockupLabel: string;
+  sectionIndexLabel: string;
+  idx: { points: string; costs: string; ask: string; dates: string; rights: string; commit: string; review: string; clarify: string; law: string; check: string };
   newContract: string;
   stubBanner: string;
 
@@ -236,6 +238,8 @@ const EN: Strings = {
     "This tool explains your contract; it does not replace legal advice. For a binding opinion, contact a lawyer or an appropriate advice centre (e.g. a consumer or tenants’ association).",
   screens: { overview: "Overview", original: "Contract text", decision: "Before you sign" },
   mockupLabel: "Views of this contract",
+  sectionIndexLabel: "Sections on this page",
+  idx: { points: "Key points", costs: "Costs", ask: "Ask", dates: "Dates", rights: "Rights & duties", commit: "Commitments", review: "Read again", clarify: "Ask first", law: "The law", check: "Self-check" },
   newContract: "New contract",
   stubBanner: "Demo mode — showing the sample analysis. Connect the model to read your own contract.",
   uploadEyebrow: "Clarity before you sign",
@@ -503,6 +507,8 @@ const DE: Strings = {
     "Dieses Tool erklärt Ihren Vertrag; es ersetzt keine Rechtsberatung. Für eine verbindliche Einschätzung wenden Sie sich an einen Anwalt oder eine geeignete Beratungsstelle (z. B. Verbraucher- oder Mieterverein).",
   screens: { overview: "Überblick", original: "Vertragstext", decision: "Vor der Unterschrift" },
   mockupLabel: "Ansichten dieses Vertrags",
+  sectionIndexLabel: "Abschnitte dieser Seite",
+  idx: { points: "Wichtige Punkte", costs: "Kosten", ask: "Fragen", dates: "Termine", rights: "Rechte & Pflichten", commit: "Zusagen", review: "Nochmal lesen", clarify: "Nachfragen", law: "Gesetz", check: "Selbstcheck" },
   newContract: "Neuer Vertrag",
   stubBanner: "Demo-Modus — es wird die Beispielanalyse gezeigt. Verbinden Sie das Modell, um Ihren eigenen Vertrag zu lesen.",
   uploadEyebrow: "Klarheit vor der Unterschrift",

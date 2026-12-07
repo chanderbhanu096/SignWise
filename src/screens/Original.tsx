@@ -20,7 +20,6 @@ export function Original({
   selectedClauseId,
   onSelectClause,
   onOpenClause,
-  onBack,
 }: {
   analysis: Analysis;
   depth: Depth;
@@ -30,7 +29,6 @@ export function Original({
   selectedClauseId: string | null;
   onSelectClause: (id: string) => void;
   onOpenClause: (id: string) => void;
-  onBack: () => void;
 }) {
   const s = t(analysis.lang);
   const docRef = useRef<HTMLDivElement>(null);
@@ -86,9 +84,8 @@ export function Original({
               : "Recognised excerpts from the scan or image, not the full original text. Select an excerpt for its explanation and compare it with your file."}
           </p>
         </div>
-        <button className="btn" onClick={onBack}>
-          {s.backToSummary}
-        </button>
+        {/* No "back to summary" button: the pinned tab bar does that, and Back
+            in the browser now returns to the overview too. */}
       </div>
 
       <div className="split">

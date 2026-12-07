@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import type { Analysis } from "../types";
 import { t } from "../i18n";
 import { getDecisionSummary } from "../decision";
+import { SectionIndex } from "../components/SectionIndex";
 import { lawCheckScope, type LawHit } from "../lawcheck";
 import { getOfficialLawUrl } from "../contract";
 import { Severity } from "../components/Severity";
@@ -123,7 +124,18 @@ export function Decision({
         <p className="decision-source-hint">{s.decisionSourceHint}</p>
       </header>
 
-      <section className="decision-section" aria-labelledby="agree-h">
+      <SectionIndex
+        label={s.sectionIndexLabel}
+        items={[
+          { id: "sec-commit", label: s.idx.commit },
+          { id: "sec-review", label: s.idx.review },
+          ...(hasClarify ? [{ id: "sec-clarify", label: s.idx.clarify }] : []),
+          ...(law.checked > 0 ? [{ id: "sec-law", label: s.idx.law }] : []),
+          ...(brief.understandingQuestions.length > 0 ? [{ id: "sec-check", label: s.idx.check }] : []),
+        ]}
+      />
+
+      <section className="decision-section" id="sec-commit" aria-labelledby="agree-h">
         <div className="decision-section-head">
           <span className="decision-step" aria-hidden="true">
             {step.agree}
@@ -159,7 +171,7 @@ export function Decision({
       </section>
 
       <div className={`decision-attention-grid${brief.clarificationQuestions.length === 0 ? " single" : ""}`}>
-        <section className="decision-panel review-panel" aria-labelledby="review-h">
+        <section className="decision-panel review-panel" id="sec-review" aria-labelledby="review-h">
           <div className="decision-panel-head">
             <span className="decision-step" aria-hidden="true">
               {step.review}
@@ -195,7 +207,7 @@ export function Decision({
         </section>
 
         {brief.clarificationQuestions.length > 0 && (
-          <section className="decision-panel clarify-panel" aria-labelledby="clarify-h">
+          <section className="decision-panel clarify-panel" id="sec-clarify" aria-labelledby="clarify-h">
             <div className="decision-panel-head">
               <span className="decision-step" aria-hidden="true">
                 {step.clarify}
@@ -220,7 +232,7 @@ export function Decision({
 
 
       {law.checked > 0 && (
-        <section className="decision-section law-section" aria-labelledby="law-h">
+        <section className="decision-section law-section" id="sec-law" aria-labelledby="law-h">
           <div className="decision-section-head">
             <span className="decision-step" aria-hidden="true">
               {step.law}
@@ -261,7 +273,7 @@ export function Decision({
         </section>
       )}
       {brief.understandingQuestions.length > 0 && (
-        <section className="decision-section understanding-section" aria-labelledby="understand-h">
+        <section className="decision-section understanding-section" id="sec-check" aria-labelledby="understand-h">
           <div className="decision-section-head">
             <span className="decision-step" aria-hidden="true">
               {step.understand}

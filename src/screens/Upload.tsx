@@ -10,6 +10,7 @@ export function Upload({
   onExample,
   onEmploymentExample,
   loadingExample = false,
+  examplesOnly = false,
   error,
 }: {
   lang: Lang;
@@ -17,6 +18,7 @@ export function Upload({
   onExample: () => void;
   onEmploymentExample: () => void;
   loadingExample?: boolean;
+  examplesOnly?: boolean;
   error: string | null;
 }) {
   const s = t(lang);
@@ -91,6 +93,19 @@ export function Upload({
             </div>
           )}
 
+          {examplesOnly ? (
+            <div className="examples-only">
+              <p>
+                {lang === "de"
+                  ? "Diese Vorschau zeigt nur die vorbereiteten Beispielverträge. Das Hochladen eigener Verträge ist hier ausgeschaltet."
+                  : "This preview shows only the prepared example contracts. Uploading your own contract is switched off here."}
+              </p>
+              <button className="drop-cta" type="button" onClick={onExample} disabled={loadingExample}>
+                {s.exampleBtn} <span aria-hidden="true">→</span>
+              </button>
+            </div>
+          ) : (
+            <>
           <button
             className={`drop${over ? " over" : ""}`}
             type="button"
@@ -147,6 +162,9 @@ export function Upload({
               event.currentTarget.value = "";
             }}
           />
+
+            </>
+          )}
 
           <div className="upload-handling" id="upload-handling">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
