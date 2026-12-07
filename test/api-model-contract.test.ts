@@ -42,8 +42,26 @@ test("model adapter validates responses and has bounded, cancellable provider ca
   });
 
   await t.test("Q&A retries a fabricated source before returning a valid answer", async () => {
+    const count = requests.length;
     queue.push({ value: { answer: "Invalid source", clauseId: "missing" } }, { value: { answer: "A grounded answer.", clauseId: a.clauses[0].id } });
     assert.deepEqual(await model.askContract("What do I pay?", a), { answer: "A grounded answer.", clauseId: a.clauses[0].id });
+    const content = requests[count].messages[1].content;
+    assert.ok(content.includes(JSON.stringify(a.clauses[0].quote)));
+    assert.ok(!content.includes('"decisionSummary"') && !content.includes('"simple"'));
+  });
+
+  await t.test("mixed documents preserve original page numbers in the model request", async () => {
+    const count = requests.length;
+    queue.push({ value: a });
+    const image = "data:image/jpeg;base64,/9j/4AAA";
+    await model.analyzeContract({
+      lang: "de", filename: "synthetic.pdf", mime: "application/pdf",
+      text: "--- PAGE 1 ---\nSynthetic readable lease", images: [image], imagePages: [3],
+    });
+    const parts = requests[count].messages[1].content;
+    assert.match(parts[0].text, /PAGE 1/);
+    assert.match(parts[1].text, /IMAGE FROM PAGE 3/);
+    assert.equal(parts[2].image_url.url, image);
   });
 
   await t.test("analysis recovers from a truncated response instead of stopping before output validation", async () => {
@@ -65,15 +83,12 @@ test("model adapter validates responses and has bounded, cancellable provider ca
     assert.equal(result.money.monthly, a.money.monthly);
   });
 
-  // A rate limit is a transport failure and comes back in milliseconds, so the SDK
-  // retries it — a single 429 on a small deployment quota must not become a hard
-  // "service limit reached" for the user. What must not happen is the adapter
-  // retrying on top of that: 3 adapter attempts x 3 SDK attempts is 9 requests at a
-  // provider that is already saying stop.
-  await t.test("a rate limit is retried by the SDK only, never multiplied by the adapter", async () => {
+  await t.test("transient provider failures and bad output share the same call limit", async () => {
     const count = requests.length;
-    queue.push({ status: 429 }, { status: 429 }, { status: 429 });
-    await assert.rejects(model.askContract("What do I pay?", a));
+    queue.push({ status: 429 }, { value: { bad: true } }, { status: 429 });
+    await assert.rejects(model.analyzeContract({
+      lang: "de", filename: "synthetic.pdf", mime: "text/plain", text: "Synthetic contract",
+    }), { status: 429 });
     assert.equal(requests.length, count + 3);
   });
 

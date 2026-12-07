@@ -23,8 +23,8 @@ async function post(path: string, body: string, signal?: AbortSignal): Promise<s
   const cancel = () => controller.abort();
   signal?.addEventListener("abort", cancel, { once: true });
   if (signal?.aborted) cancel();
-  // Longer than the provider's 180-second per-attempt limit, but still an overall
-  // cap covering retries. Cancellation remains available throughout the wait.
+  // The backend returns a timeout before this deadline. Keep time for the
+  // upload and response in case the connection itself is slow.
   const timeout = setTimeout(() => controller.abort(new ApiError("request_timeout")), 210_000);
   try {
     const res = await fetch(path, {
@@ -54,18 +54,20 @@ async function post(path: string, body: string, signal?: AbortSignal): Promise<s
 // the response here too, so the model host never receives them. A scanned upload has
 // no text layer and goes as pixels, which cannot be filtered — the upload screen
 // says so rather than implying a protection that isn't there.
-export async function analyze(file: File, lang: Lang, text: string | null, signal?: AbortSignal, images?: string[]): Promise<Analysis> {
+export async function analyze(file: File, lang: Lang, text: string | null, signal?: AbortSignal, images?: string[], imagePages?: number[]): Promise<Analysis> {
   // A filename can itself contain a person's name or address. It has no bearing
   // on explaining the contract and stays in the browser.
   const body: Record<string, unknown> = { lang, mime: contractMimeType(file) };
   let restore: Redaction["restore"] = (s) => s;
   if (images?.length) {
     body.images = images;
-  } else if (text && text.trim()) {
+    if (imagePages) body.imagePages = imagePages;
+  }
+  if ((!images?.length || imagePages) && text?.trim()) {
     const r = redact(text);
     body.text = r.text;
     restore = r.restore;
-  } else {
+  } else if (!images?.length) {
     body.dataB64 = await fileToB64(file);
   }
 

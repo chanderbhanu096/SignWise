@@ -23,21 +23,27 @@ export type ChartPlan = {
 };
 
 export function chartPlan(items: MoneyItem[], income: boolean): ChartPlan {
-  const withAmount = items.filter((it) => it.amount != null);
-  const placed = withAmount
-    .filter((it) => it.timingMonth != null)
-    .map((it) => ({ it, month: it.timingMonth as number }))
-    .filter((o) => o.month >= 0 && o.month < CHART_MONTHS);
+  const withAmount = items.filter((it): it is MoneyItem & { amount: number } => it.amount != null);
+  const placed = withAmount.flatMap((it) => {
+    if (it.installments) {
+      const total = it.installments.reduce((sum, payment) => sum + payment.amount, 0);
+      if (Math.abs(total - it.amount) > 0.000001 ||
+          new Set(it.installments.map((payment) => payment.month)).size !== it.installments.length) return [];
+      return it.installments.map(({ month, amount }) => ({ it, month, amount }));
+    }
+    return it.timingMonth == null ? [] : [{ it, month: it.timingMonth, amount: it.amount }];
+  });
 
   const bump = Array(CHART_MONTHS).fill(0);
-  for (const o of placed) bump[o.month] += o.it.amount as number;
+  for (const o of placed) bump[o.month] += o.amount;
 
-  const deposit = placed.find((o) => o.it.kind === "deposit");
-  const note: ChartPlan["note"] = income && placed.length
+  const deposits = placed.filter((o) => o.it.kind === "deposit");
+  const note: ChartPlan["note"] = income && placed.some(({ it }) => it.kind === "bonus" || it.kind === "holiday_pay")
     ? { kind: "bonus" }
-    : deposit
-      ? { kind: "deposit", month: deposit.month }
+    : deposits.length === 1
+      ? { kind: "deposit", month: deposits[0].month }
       : null;
 
-  return { bump, note, unplaced: withAmount.filter((it) => it.timingMonth == null) };
+  const plotted = new Set(placed.map(({ it }) => it));
+  return { bump, note, unplaced: withAmount.filter((it) => !plotted.has(it)) };
 }

@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, type CSSProperties } from "react";
 import type { Analysis, Level } from "../types";
 import { LEVELS } from "../types";
 import { t } from "../i18n";
@@ -113,9 +113,8 @@ export function Overview({
     : bumpNote.kind === "bonus" ? s.bonusBump
     : s.depositBumpIn(months[bumpNote.month]);
   const unplacedNote = unplaced.length ? s.chartUnplaced(unplaced.map((it) => it.label).join(", ")) : "";
-  const chartExclusions = analysis.lang === "de"
-    ? "Gezeigt wird der monatliche Grundbetrag, unverändert über 12 Monate, plus einmalige Zahlungen in dem Monat, in dem sie anfallen. Variable Zahlungen ohne festen Betrag sind nicht enthalten; sie stehen separat oben. Die Monatsnummern sind Vertragsmonate, keine Kalendermonate."
-    : "The monthly base amount is shown held constant over 12 months, plus any one-off payment in the month it falls due. Variable payments with no fixed amount are excluded and listed separately above. The month numbers are contract months, not calendar months.";
+  const barAmount = new Intl.NumberFormat(locale);
+  const chartValues = bars.map((b) => `${b.label}: ${fmt(b.value)}`).join("; ");
 
   // Income total (only when the document clearly adds an annual amount on top).
   const annualExtras = items.filter((it) => it.freq === "annual" && it.amount != null);
@@ -438,34 +437,28 @@ export function Overview({
                 <span className="chart-total">{s.chartYearTotal(fmt(yearTotal))}</span>
               </div>
               {chartNote && <p className="chart-note">{chartNote}</p>}
-              <div
-                className="chart"
-                role="img"
-                tabIndex={0}
-                aria-label={
-                  analysis.lang === "de"
-                    ? `Hochrechnung über 12 Monate: Grundbetrag je ${fmt(monthly)}${chartNote ? "; " + chartNote : ""} Zusammen ${fmt(yearTotal)}. ${chartExclusions}${unplacedNote ? " " + unplacedNote : ""}`
-                    : `Projection over 12 months: base amount ${fmt(monthly)} each${chartNote ? "; " + chartNote : ""} Total ${fmt(yearTotal)}. ${chartExclusions}${unplacedNote ? " " + unplacedNote : ""}`
-                }
+              <div className="chart" role="img"
+                aria-label={`${s.chartMonthAxis}. ${chartValues}. ${s.chartYearTotal(fmt(yearTotal))}. ${chartNote} ${unplacedNote}`.trim()}
               >
-                {bars.map((b) => (
-                  <div className={"bar-col" + (b.extra > 0 ? " tall" : "")} key={b.label} aria-hidden="true">
-                    <span className="bar-amt">{new Intl.NumberFormat(locale).format(b.value)}</span>
-                    {/* The track is the grid's only flexible row, so a percentage height
-                        on the bar resolves against the space the bars actually have. */}
-                    <div className="bar-track">
-                      <div className="bar" style={{ height: `${barPct(b.value)}%` }}>
-                        {b.extra > 0 && (
-                          <div
-                            className="bar-extra"
-                            style={{ height: `${((barPct(b.value) - barPct(b.base)) / barPct(b.value)) * 100}%` }}
-                          />
-                        )}
+                <div className="chart-axis" aria-hidden="true">
+                  <span>{s.chartMonthAxis}</span>
+                  <span>{s.chartAmountAxis(cur)}</span>
+                </div>
+                <div className="chart-plot" aria-hidden="true">
+                  {bars.map((b, i) => {
+                    const size = barPct(b.value);
+                    return (
+                      <div className={"bar-col" + (b.extra > 0 ? " tall" : "")} key={b.label}
+                        style={{ "--bar-size": `${size}%`, "--extra-size": `${size > 0 ? (size - barPct(b.base)) / size * 100 : 0}%` } as CSSProperties}>
+                        <span className="bar-m">{i + 1}</span>
+                        <div className="bar-track">
+                          <div className="bar">{b.extra > 0 && <div className="bar-extra" />}</div>
+                        </div>
+                        <span className="bar-amt">{barAmount.format(b.value)}</span>
                       </div>
-                    </div>
-                    <span className="bar-m">{b.label}</span>
-                  </div>
-                ))}
+                    );
+                  })}
+                </div>
               </div>
               {/* The chart holds today's amounts flat for a year. On a contract that
                   allows an increase — and one of the findings on this very page may
@@ -473,7 +466,6 @@ export function Overview({
               {unplacedNote && <p className="chart-note">{unplacedNote}</p>}
               {compressed && <p className="chart-scale-note">{s.chartScaleNote}</p>}
               <p className="chart-scale-note">{s.chartProjectionNote}</p>
-              <p className="chart-scale-note">{chartExclusions}</p>
 
             </div>
           )}

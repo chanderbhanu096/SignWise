@@ -1,15 +1,16 @@
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { DEPTHS, type Analysis, type Depth } from "../src/types";
 import { depthText, facts } from "../src/depth";
 import { figureSources } from "../src/provenance";
 import { lawCheckScope } from "../src/lawcheck";
 import { verifyQuote } from "../src/verify";
 
-for (const line of readFileSync(new URL("../.env.local", import.meta.url), "utf8").split("\n")) {
+const envFile = new URL("../.env.local", import.meta.url);
+for (const line of (existsSync(envFile) ? readFileSync(envFile, "utf8") : "").split("\n")) {
   const m = line.match(/^([A-Z_]+)=(.*)$/);
   // Quotes around a value are part of dotenv syntax, not part of the endpoint. Left
   // in, they turned every run into ENOTFOUND on a hostname with a quote in it.
-  if (m) process.env[m[1]] = m[2].trim().replace(/^["']|["']$/g, "");
+  if (m) process.env[m[1]] ??= m[2].trim().replace(/^["']|["']$/g, "");
 }
 // _model.ts reads process.env at module scope, so it must load after the above.
 const { analyzeContract } = await import("../api/_model");
@@ -41,7 +42,7 @@ const TRAP = `Mietvertrag über Wohnraum
 async function run(label: string, text: string, lang: string) {
   const t0 = Date.now();
   const a = (await analyzeContract({ lang, text, filename: `${label}.pdf`, mime: "application/pdf" })) as Analysis;
-  const secs = ((Date.now() - t0) / 1000).toFixed(0);
+  const secs = ((Date.now() - t0) / 1000).toFixed(1);
   console.log(`\n${"=".repeat(70)}\n### ${label} / ${lang}   (${secs}s, ${a.clauses.length} clauses, warnings: ${JSON.stringify(a.warnings)})`);
   if (a.warnings.includes("stub")) { console.log("  !! stub — model not reached"); return null; }
 
@@ -127,6 +128,14 @@ async function run(label: string, text: string, lang: string) {
   if (missed.length) bad("coverage", `${missed.length} of ${sections.length} sections never surfaced: § ${missed.join(", § ")}`);
   else console.log(`  · coverage: all ${sections.length} sections surfaced`);
 
+  if (text === TRAP) {
+    if (a.money.monthly !== 1680) bad("rent", "expected EUR 1680 per month including advance charges");
+    if (!a.money.oneTime.some((item) => item.kind === "deposit" && item.amount === 5800)) {
+      bad("deposit", "expected a EUR 5800 deposit");
+    }
+    if (!a.dates.some((item) => item.iso === "2027-03-01")) bad("start date", "expected 1 March 2027");
+  }
+
   const law = lawCheckScope(a);
   console.log(`  · law: ${law.checked} benchmarks, ${law.hits.length} hits: ${law.hits.map((h) => h.cite).join(", ")}`);
   console.log(`  ${problems === 0 ? "→ clean" : `→ ${problems} problem(s)`}`);
@@ -161,6 +170,7 @@ const flag = (name: string, fallback: string) => {
   return i >= 0 ? (args.splice(i, 2)[1] ?? fallback) : fallback;
 };
 const runs = Number(flag("runs", "1"));
+if (!Number.isSafeInteger(runs) || runs < 1) throw new Error("--runs must be a positive integer");
 const saveTo = flag("save", "");
 if (saveTo) mkdirSync(saveTo, { recursive: true });
 const langs = flag("lang", "de,en").split(",").filter(Boolean);
@@ -170,11 +180,18 @@ const documents: Array<[string, string]> = files.length
   : [["trap", TRAP]];
 
 const tally: Array<{ doc: string; lang: string; problems: number; secs: number }> = [];
+let failures = 0;
 for (const [label, text] of documents) {
   for (const lang of langs) {
     for (let i = 0; i < runs; i++) {
-      const result = await run(runs > 1 ? `${label} #${i + 1}` : label, text, lang);
-      if (result) tally.push({ doc: label, lang, problems: result.problems, secs: result.secs });
+      try {
+        const result = await run(runs > 1 ? `${label} #${i + 1}` : label, text, lang);
+        if (result) tally.push({ doc: label, lang, problems: result.problems, secs: result.secs });
+        else failures++;
+      } catch {
+        failures++;
+        console.error(`  ${label} / ${lang}: analysis failed`);
+      }
     }
   }
 }
@@ -185,9 +202,11 @@ for (const [label] of documents) {
     const rows = tally.filter((r) => r.doc === label && r.lang === lang);
     if (!rows.length) continue;
     const clean = rows.filter((r) => r.problems === 0).length;
-    const secs = Math.round(rows.reduce((n, r) => n + r.secs, 0) / rows.length);
-    console.log(`  ${label} / ${lang}: ${clean}/${rows.length} clean, ${rows.reduce((n, r) => n + r.problems, 0)} problems total, ~${secs}s per run`);
+    const latencies = rows.map((r) => r.secs).sort((a, b) => a - b);
+    const percentile = (p: number) => latencies[Math.ceil(p * latencies.length) - 1];
+    console.log(`  ${label} / ${lang}: ${clean}/${runs} clean, ${rows.reduce((n, r) => n + r.problems, 0)} findings, p50 ${percentile(0.5)}s, p95 ${percentile(0.95)}s (completed runs)`);
   }
 }
 const cleanAll = tally.filter((r) => r.problems === 0).length;
-console.log(`  overall: ${cleanAll}/${tally.length} clean runs`);
+console.log(`  overall: ${cleanAll}/${tally.length + failures} clean runs, ${failures} failed requests`);
+if (!tally.length || failures || cleanAll !== tally.length) process.exitCode = 1;

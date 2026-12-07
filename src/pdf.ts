@@ -10,6 +10,7 @@ export interface PreparedPdf {
   text: string | null;
   pages: number;
   images?: string[];
+  imagePages?: number[];
 }
 
 const IMAGE_PAINT = new Set<number>([
@@ -48,8 +49,8 @@ const TEXT_PAINT = new Set<number>([
 // text layer holds, which is a smaller loss than sending someone's whole contract as
 // pixels for the sake of a picture we cannot measure.
 //
-// When vision is chosen, every page is rendered including blanks, so page numbering
-// still matches the file. The original PDF stays in the browser either way.
+// Render only pages that need vision. Explicit page numbers preserve their
+// positions in the contract. The original PDF stays in the browser.
 export async function extractPdfText(data: ArrayBuffer, signal?: AbortSignal): Promise<PreparedPdf> {
   signal?.throwIfAborted();
   const task = pdfjs.getDocument({ data, isEvalSupported: false, stopAtErrors: true });
@@ -60,33 +61,40 @@ export async function extractPdfText(data: ArrayBuffer, signal?: AbortSignal): P
     signal?.throwIfAborted();
     const pages: string[] = [];
     let hasContent = false;
-    let needsVision = false;
+    const imagePages: number[] = [];
     for (let i = 1; i <= doc.numPages; i++) {
       signal?.throwIfAborted();
       const page = await doc.getPage(i);
-      const [content, operators] = await Promise.all([page.getTextContent(), page.getOperatorList()]);
+      const content = await page.getTextContent();
       signal?.throwIfAborted();
       const text = content.items.map((it) => "str" in it ? it.str + (it.hasEOL ? "\n" : " ") : "").join("");
       pages.push(text);
+      // Operator lists can decode graphics that the text route never uses.
+      if ((text.match(/[\p{L}\p{N}]/gu) ?? []).length >= 30) {
+        hasContent = true;
+        continue;
+      }
+      const operators = await page.getOperatorList();
+      signal?.throwIfAborted();
       const graphics = operators.fnArray.some((op) => IMAGE_PAINT.has(op) || DRAWING_PAINT.has(op));
       const textPaint = operators.fnArray.some((op) => TEXT_PAINT.has(op));
       const blank = !text.trim() && !graphics && !textPaint;
       if (blank) continue;
       hasContent = true;
-      if (graphics && (text.match(/[\p{L}\p{N}]/gu) ?? []).length < 30) needsVision = true;
+      if (graphics || (textPaint && !text.trim())) imagePages.push(i);
     }
     if (!hasContent) throw new UploadError("no_readable_content");
-    if (!needsVision) {
+    if (!imagePages.length) {
       return { text: pages.join("\n\n"), pages: doc.numPages };
     }
     // The page limit bounds the vision payload, which is megabytes of JPEG. Extracted
     // text is bounded by its own character limit on the server, so a long readable
     // contract is not rejected for being long.
-    if (doc.numPages > 12) throw new UploadError("too_many_pages");
+    if (imagePages.length > 12) throw new UploadError("too_many_pages");
 
     const images: string[] = [];
     let bytes = 0;
-    for (let i = 1; i <= doc.numPages; i++) {
+    for (const i of imagePages) {
       signal?.throwIfAborted();
       const page = await doc.getPage(i);
       const original = page.getViewport({ scale: 1 });
@@ -117,7 +125,10 @@ export async function extractPdfText(data: ArrayBuffer, signal?: AbortSignal): P
         canvas.width = canvas.height = 0;
       }
     }
-    return { text: null, pages: doc.numPages, images };
+    const imagePageSet = new Set(imagePages);
+    const readable = pages.flatMap((page, i) =>
+      imagePageSet.has(i + 1) || !page.trim() ? [] : [`--- PAGE ${i + 1} ---\n${page}`]);
+    return { text: readable.join("\n\n") || null, pages: doc.numPages, images, imagePages };
   } catch (error) {
     signal?.throwIfAborted();
     if (error instanceof UploadError) throw error;

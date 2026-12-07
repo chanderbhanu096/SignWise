@@ -28,6 +28,20 @@ export function Decision({
   const hasClause = (id: string | undefined) => !!id && analysis.clauses.some((clause) => clause.id === id);
   const clauseLevel = (id: string) => analysis.clauses.find((clause) => clause.id === id)?.level;
 
+  const briefRef = useRef<HTMLElement>(null);
+
+  function clauseAction(id: string, label = s.showClause) {
+    const clause = analysis.clauses.find((c) => c.id === id);
+    return (
+      <>
+        <button className="link-btn" onClick={() => onOpenClause(id)}>
+          {label} <span aria-hidden="true">→</span>
+        </button>
+        {clause?.ref && <span className="print-clause-ref">{clause.ref}</span>}
+      </>
+    );
+  }
+
   // The sections are steps in a walkthrough, not severity levels — numbering them
   // leaves the level marks (! △ ✓) meaning exactly one thing each, on the clauses
   // themselves. The clarify panel only appears when the contract leaves something
@@ -47,8 +61,30 @@ export function Decision({
     headingRef.current?.focus();
   }, []);
 
+  // Closed native details suppress their contents in print in several browsers.
+  // Restore exactly the questions the reader had closed when they return.
+  useEffect(() => {
+    const openedForPrint = new Set<HTMLDetailsElement>();
+    function expandAnswers() {
+      briefRef.current?.querySelectorAll<HTMLDetailsElement>("details:not([open])").forEach((details) => {
+        openedForPrint.add(details);
+        details.open = true;
+      });
+    }
+    function restoreAnswers() {
+      openedForPrint.forEach((details) => { details.open = false; });
+      openedForPrint.clear();
+    }
+    window.addEventListener("beforeprint", expandAnswers);
+    window.addEventListener("afterprint", restoreAnswers);
+    return () => {
+      window.removeEventListener("beforeprint", expandAnswers);
+      window.removeEventListener("afterprint", restoreAnswers);
+    };
+  }, []);
+
   return (
-    <section className="screen shell decision-screen" aria-labelledby="de-h">
+    <section ref={briefRef} className="screen shell decision-screen" aria-labelledby="de-h">
       <header className="decision-hero">
         <div className="decision-kicker">
           {s.decisionBriefLabel} <span aria-hidden="true">·</span> {analysis.contractType}
@@ -84,9 +120,7 @@ export function Decision({
                 )}
                 <h3>{commitment.title}</h3>
                 <p>{commitment.explanation}</p>
-                <button className="link-btn" onClick={() => onOpenClause(commitment.clauseId)}>
-                  {s.showClause} <span aria-hidden="true">→</span>
-                </button>
+                {clauseAction(commitment.clauseId)}
               </li>
             ))}
           </ul>
@@ -119,9 +153,7 @@ export function Decision({
                   <p className="review-reason">
                     <strong>{s.whyLookAgain}</strong> {item.reason}
                   </p>
-                  <button className="link-btn" onClick={() => onOpenClause(item.clauseId)}>
-                    {s.reviewClause} <span aria-hidden="true">→</span>
-                  </button>
+                  {clauseAction(item.clauseId, s.reviewClause)}
                 </li>
               ))}
             </ul>
@@ -151,11 +183,7 @@ export function Decision({
                 <li className="clarification-card" key={`${item.clauseId ?? "open"}:${item.question}`}>
                   <h3>{item.question}</h3>
                   {item.reason && <p>{item.reason}</p>}
-                  {hasClause(item.clauseId) && (
-                    <button className="link-btn" onClick={() => onOpenClause(item.clauseId!)}>
-                      {s.showClause} <span aria-hidden="true">→</span>
-                    </button>
-                  )}
+                  {hasClause(item.clauseId) && clauseAction(item.clauseId!)}
                 </li>
               ))}
             </ul>
@@ -200,9 +228,7 @@ export function Decision({
                       <div className="law-col-label">{s.lawContractLabel}</div>
                       <p>{hit.contract}</p>
                     </div>
-                    <button className="link-btn" onClick={() => onOpenClause(hit.clauseId)}>
-                      {s.showClause} <span aria-hidden="true">→</span>
-                    </button>
+                    {clauseAction(hit.clauseId)}
                   </li>
                 );
               })}
@@ -246,9 +272,7 @@ export function Decision({
                 <div className="understanding-answer">
                   <div className="answer-label">{s.decisionAnswerLabel}</div>
                   <p>{item.answer}</p>
-                  <button className="link-btn" onClick={() => onOpenClause(item.clauseId)}>
-                    {s.showClause} <span aria-hidden="true">→</span>
-                  </button>
+                  {clauseAction(item.clauseId)}
                 </div>
               </details>
             ))}

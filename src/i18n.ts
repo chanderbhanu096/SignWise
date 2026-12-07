@@ -29,6 +29,8 @@ interface Strings {
   askThinking: string;
   chartScaleNote: string;
   chartProjectionNote: string;
+  chartMonthAxis: string;
+  chartAmountAxis: (currency: string) => string;
   newContractTitle: string;
   newContractBody: string;
   newContractCancel: string;
@@ -216,9 +218,11 @@ const EN: Strings = {
   exampleLoading: "Loading the example contract…",
   exampleLoadFailed: "The example contract could not be loaded. Please try again.",
   askThinking: "Reading your contract for an answer…",
-  chartScaleNote: "Bar heights are compressed so the regular months stay readable. The figures above each bar are exact.",
+  chartMonthAxis: "Contract month",
+  chartAmountAxis: (currency) => `Amount (${currency})`,
+  chartScaleNote: "The bars use a compressed scale. The numbers show the exact amounts.",
   chartProjectionNote:
-    "A projection from the amounts written in your contract, assuming they stay the same. Any increase or change your contract allows is not included here.",
+    "The projection holds the monthly amount constant and adds payments with a known amount and due month. Variable charges and future increases are excluded.",
   newContractTitle: "Start with a new contract?",
   newContractBody: "This explanation will be discarded. Download the summary first if you want to keep it.",
   newContractCancel: "Keep this contract",
@@ -247,7 +251,7 @@ const EN: Strings = {
   fileTypes: "PDF, JPG, PNG or WebP · max. 4 MB · PDF up to 12 pages",
   uploadBtn: "Choose contract file",
   privacy:
-    "Readable PDF text is sent to Azure OpenAI with common identifiers masked. Photos and scanned PDF pages are sent as images, including any visible personal details. Only upload documents you’re allowed to share.",
+    "Readable PDF text is sent to the Azure AI service with common identifiers masked. Photos and scanned PDF pages are sent as images, including any visible personal details. Only upload documents you’re allowed to share.",
   exampleEyebrow: "No contract ready?",
   exampleHeading: "See how SignWise works",
   exampleSub: "Open a prepared rental contract and explore the complete explanation. No upload required.",
@@ -375,7 +379,7 @@ const EN: Strings = {
         { term: "Purpose.", text: "To produce the analysis, translations and answers you request." },
         { term: "What is sent.", text: "PDFs are opened in your browser. Readable text is sent for analysis. If a page lacks readable text, all pages are rendered and sent as images. Uploaded photos are also sent as images. Filenames stay in your browser." },
         { term: "Masking personal details.", text: "Common identifiers such as bank details, email addresses and phone numbers in text are replaced with placeholders before sending and restored in your browser. Pattern matching can miss personal information. Visible details in images and scans are not masked. Only upload documents you are allowed to share." },
-        { term: "Processing service.", text: "Requests pass through the SignWise server to the configured Microsoft Azure OpenAI service. Processing location and provider retention depend on that deployment and cannot be verified from this page." },
+        { term: "Processing service.", text: "Requests pass through the SignWise server to the configured Microsoft Azure AI service. Processing location and provider retention depend on that deployment and cannot be verified from this page." },
         { term: "Storage.", text: "This app does not save a document history or analysis database. The active analysis stays in memory until you start over, reload or close the tab. This does not describe retention by the hosting or model provider. Check the deployment operator’s privacy information before sharing sensitive documents." },
       ],
     },
@@ -454,7 +458,7 @@ const EN: Strings = {
   totalAnnual: "Potential total annual compensation",
   depositBumpIn: (month) => `${month} is higher because of the deposit.`,
   chartUnplaced: (payments) =>
-    `Not shown on any month, because the contract does not say when it is due: ${payments}.`,
+    `Not plotted because the payment schedule could not be established: ${payments}.`,
   bonusBump: "A highlighted month includes a bonus or holiday payment.",
   payDerivedTag: "worked out, not written in the contract",
   payBasis: (rate, hours) => `${rate} per hour × ${hours} hours a week × 4.33 weeks a month`,
@@ -476,9 +480,11 @@ const DE: Strings = {
   exampleLoading: "Beispielvertrag wird geladen…",
   exampleLoadFailed: "Der Beispielvertrag konnte nicht geladen werden. Bitte versuchen Sie es erneut.",
   askThinking: "Der Vertrag wird nach einer Antwort durchsucht…",
-  chartScaleNote: "Die Balkenhöhen sind gestaucht, damit die regulären Monate lesbar bleiben. Die Beträge über den Balken sind exakt.",
+  chartMonthAxis: "Vertragsmonat",
+  chartAmountAxis: (currency) => `Betrag (${currency})`,
+  chartScaleNote: "Die Balken sind verkürzt dargestellt. Die Zahlen geben die genauen Beträge an.",
   chartProjectionNote:
-    "Eine Hochrechnung aus den in Ihrem Vertrag genannten Beträgen, unter der Annahme, dass sie gleich bleiben. Im Vertrag mögliche Erhöhungen oder Änderungen sind hier nicht enthalten.",
+    "Die Hochrechnung hält den Monatsbetrag konstant und addiert Zahlungen mit bekanntem Betrag und Fälligkeitsmonat. Variable Beträge und spätere Erhöhungen sind ausgenommen.",
   newContractTitle: "Mit einem neuen Vertrag beginnen?",
   newContractBody: "Diese Erklärung wird verworfen. Laden Sie die Zusammenfassung vorher herunter, wenn Sie sie behalten möchten.",
   newContractCancel: "Diesen Vertrag behalten",
@@ -507,7 +513,7 @@ const DE: Strings = {
   fileTypes: "PDF, JPG, PNG oder WebP · max. 4 MB · PDF bis 12 Seiten",
   uploadBtn: "Vertragsdatei auswählen",
   privacy:
-    "Lesbarer PDF-Text wird mit maskierten üblichen Identifikatoren an Azure OpenAI gesendet. Fotos und gescannte PDF-Seiten werden als Bilder gesendet, einschließlich sichtbarer persönlicher Daten. Laden Sie nur Dokumente hoch, die Sie teilen dürfen.",
+    "Lesbarer PDF-Text wird mit maskierten üblichen Identifikatoren an den Azure-KI-Dienst gesendet. Fotos und gescannte PDF-Seiten werden als Bilder gesendet, einschließlich sichtbarer persönlicher Daten. Laden Sie nur Dokumente hoch, die Sie teilen dürfen.",
   exampleEyebrow: "Kein Vertrag zur Hand?",
   exampleHeading: "So funktioniert SignWise",
   exampleSub: "Öffnen Sie einen vorbereiteten Mietvertrag und erkunden Sie die vollständige Erklärung. Kein Upload erforderlich.",
@@ -635,7 +641,7 @@ const DE: Strings = {
         { term: "Zweck.", text: "Die von Ihnen angeforderte Analyse, Übersetzung und Beantwortung von Fragen." },
         { term: "Was gesendet wird.", text: "PDFs werden in Ihrem Browser geöffnet. Lesbarer Text wird zur Analyse gesendet. Fehlt auf einer Seite lesbarer Text, werden alle Seiten als Bilder gesendet. Hochgeladene Fotos werden ebenfalls als Bilder gesendet. Dateinamen bleiben im Browser." },
         { term: "Persönliche Daten maskieren.", text: "Übliche Identifikatoren wie Bankverbindungen, E-Mail-Adressen und Telefonnummern im Text werden vor dem Senden durch Platzhalter ersetzt und im Browser wiederhergestellt. Die Mustererkennung kann persönliche Daten übersehen. Sichtbare Daten in Bildern und Scans werden nicht maskiert. Laden Sie nur Dokumente hoch, die Sie teilen dürfen." },
-        { term: "Verarbeitender Dienst.", text: "Anfragen laufen über den SignWise-Server zum eingerichteten Microsoft-Azure-OpenAI-Dienst. Verarbeitungsort und Aufbewahrung beim Anbieter hängen von der Bereitstellung ab und lassen sich auf dieser Seite nicht überprüfen." },
+        { term: "Verarbeitender Dienst.", text: "Anfragen laufen über den SignWise-Server zum eingerichteten Microsoft-Azure-KI-Dienst. Verarbeitungsort und Aufbewahrung beim Anbieter hängen von der Bereitstellung ab und lassen sich auf dieser Seite nicht überprüfen." },
         { term: "Speicherung.", text: "Die App legt keinen Dokumentverlauf und keine Analysedatenbank an. Die aktive Analyse bleibt im Arbeitsspeicher, bis Sie neu beginnen, die Seite neu laden oder schließen. Dies beschreibt nicht die Aufbewahrung beim Hosting- oder Modellanbieter. Prüfen Sie die Datenschutzhinweise des Betreibers, bevor Sie sensible Dokumente teilen." },
       ],
     },
@@ -714,7 +720,7 @@ const DE: Strings = {
   totalAnnual: "Mögliche Gesamtvergütung pro Jahr",
   depositBumpIn: (month) => `${month} ist wegen der Kaution höher.`,
   chartUnplaced: (payments) =>
-    `Nicht eingezeichnet, weil der Vertrag keinen Monat nennt: ${payments}.`,
+    `Nicht eingezeichnet, weil der Zahlungsplan nicht eindeutig ermittelt werden konnte: ${payments}.`,
   bonusBump: "Ein hervorgehobener Monat enthält eine Bonus- oder Sonderzahlung.",
   payDerivedTag: "berechnet, nicht so im Vertrag genannt",
   payBasis: (rate, hours) => `${rate} pro Stunde × ${hours} Stunden pro Woche × 4,33 Wochen im Monat`,

@@ -9,12 +9,14 @@ export function Upload({
   onUpload,
   onExample,
   onEmploymentExample,
+  loadingExample = false,
   error,
 }: {
   lang: Lang;
   onUpload: (file: File) => void;
   onExample: () => void;
   onEmploymentExample: () => void;
+  loadingExample?: boolean;
   error: string | null;
 }) {
   const s = t(lang);
@@ -59,7 +61,7 @@ export function Upload({
         </h1>
         <p className="upload-hero-sub">{s.heroSub}</p>
         <div className="upload-shortcuts">
-          <button type="button" className="link-btn" onClick={onExample}>
+          <button type="button" className="link-btn" onClick={onExample} disabled={loadingExample}>
             {lang === "de" ? "Erst das Mietvertrags-Beispiel ansehen →" : "Try the rental example first →"}
           </button>
           <button type="button" className="motion-toggle" aria-pressed={animationPaused} onClick={() => setAnimationPaused((v) => !v)}>
@@ -179,7 +181,7 @@ export function Upload({
         </div>
 
         <div className="example-actions">
-          <button className="rental-example" type="button" onClick={onExample}>
+          <button className="rental-example" type="button" onClick={onExample} disabled={loadingExample}>
             <span className="example-icon" aria-hidden="true">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M3 21h18" />
@@ -194,7 +196,7 @@ export function Upload({
             <span className="example-arrow" aria-hidden="true">→</span>
           </button>
 
-          <button className="employment-example" type="button" onClick={onEmploymentExample}>
+          <button className="employment-example" type="button" onClick={onEmploymentExample} disabled={loadingExample}>
             <span>{s.employmentBtn}</span>
             <small>{s.employmentNote}</small>
             <span aria-hidden="true">→</span>

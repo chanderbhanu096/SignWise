@@ -61,8 +61,21 @@ test("two payments in the same month add up on that bar", () => {
   assert.equal(plan.bump[0], 3250);
 });
 
-test("on income, a placed extra is a bonus and keeps its own month", () => {
+test("on income, only a bonus or holiday payment earns the bonus caption", () => {
   const plan = chartPlan([item({ kind: "bonus", timingMonth: 6 })], true);
   assert.equal(plan.bump[6], 3000);
   assert.deepEqual(plan.note, { kind: "bonus" });
+  assert.equal(chartPlan([item({ kind: "other", timingMonth: 6 })], true).note, null);
+});
+
+test("a split deposit plots only the stated installment amounts", () => {
+  const installments = [{ month: 0, amount: 1000 }, { month: 1, amount: 1000 }, { month: 3, amount: 1000 }];
+  const plan = chartPlan([item({ kind: "deposit", timingMonth: 0, installments })], false);
+  assert.deepEqual(plan.bump.slice(0, 5), [1000, 1000, 0, 1000, 0]);
+  assert.equal(plan.unplaced.length, 0);
+  assert.equal(plan.note, null);
+
+  const conflicting = chartPlan([item({ kind: "deposit", amount: 4000, timingMonth: 0, installments })], false);
+  assert.deepEqual(conflicting.bump, Array(CHART_MONTHS).fill(0));
+  assert.equal(conflicting.unplaced.length, 1);
 });

@@ -1,4 +1,5 @@
 import type { IncomingMessage } from "node:http";
+import { isIP } from "node:net";
 import { APIConnectionError, APIConnectionTimeoutError } from "openai";
 
 export const MAX_BODY_BYTES = 8 * 1024 * 1024;
@@ -42,7 +43,10 @@ export function callerKey(req: any): string {
   const forwarded = header("x-forwarded-for");
   const nearest = typeof forwarded === "string" ? forwarded.split(",").pop()?.trim() : undefined;
   const source = header("x-azure-clientip") ?? header("x-client-ip") ?? nearest ?? req?.socket?.remoteAddress;
-  return String(source || "unknown").trim().replace(/:\d+$/, "");
+  const address = String(source || "").trim();
+  if (isIP(address)) return address;
+  const host = address.match(/^\[([^\]]+)\]:\d+$/)?.[1] ?? address.replace(/:\d+$/, "");
+  return isIP(host) ? host : "unknown";
 }
 
 export function rateLimit(req: any, now = Date.now()) {
@@ -52,14 +56,15 @@ export function rateLimit(req: any, now = Date.now()) {
     calls.set(key, recent);
     throw new ApiFailure("too_many_requests", 429);
   }
-  recent.push(now);
-  calls.set(key, recent);
-  if (calls.size > MAX_CALLERS) {
+  if (!calls.has(key) && calls.size >= MAX_CALLERS) {
     for (const [k, times] of calls) {
       if (times.every((at) => now - at >= WINDOW_MS)) calls.delete(k);
-      if (calls.size <= MAX_CALLERS) break;
+      if (calls.size < MAX_CALLERS) break;
     }
   }
+  if (!calls.has(key) && calls.size >= MAX_CALLERS) throw new ApiFailure("too_many_requests", 429);
+  recent.push(now);
+  calls.set(key, recent);
 }
 
 /** Test hook: the window is process-wide state. */

@@ -42,6 +42,22 @@ test("scanned and mixed PDF requests send ordered page images accepted by the AP
   assert.deepEqual(parseAnalyzeInput(sent).images, pages);
 });
 
+test("mixed PDFs send masked text and only numbered scan images", async (t) => {
+  let sent: unknown;
+  t.mock.method(globalThis, "fetch", async (_url: unknown, init: RequestInit) => {
+    sent = JSON.parse(String(init.body));
+    return new Response(JSON.stringify(sampleAnalysis("en")));
+  });
+  const file = new File(["synthetic bytes"], "private.pdf", { type: "application/pdf" });
+  await analyze(file, "en", "--- PAGE 1 ---\nEmail: test.person@example.com", undefined, [pageImage], [2]);
+  const input = parseAnalyzeInput(sent);
+  assert.deepEqual(input.imagePages, [2]);
+  assert.deepEqual(input.images, [pageImage]);
+  assert.ok(input.text?.startsWith("--- PAGE 1 ---"));
+  assert.ok(!input.text.includes("test.person@example.com"));
+  assert.throws(() => parseAnalyzeInput({ ...input, imagePages: [0] }), /invalid_request/);
+});
+
 test("image-file uploads with an omitted MIME type use the actual supported extension", async (t) => {
   let sent: Record<string, unknown> | undefined;
   t.mock.method(globalThis, "fetch", async (_url: unknown, options: RequestInit) => {

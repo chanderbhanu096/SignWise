@@ -10,12 +10,18 @@ const MAX_IMG_BYTES = 4 * 1024 * 1024;
 const IMAGE_MIMES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 export function parseAnalyzeInput(body: unknown): AnalyzeInput {
-  const { lang = "en", filename, mime, text, dataB64, images } = requireJsonObject(body);
+  const { lang = "en", filename, mime, text, dataB64, images, imagePages } = requireJsonObject(body);
   if (!validLanguage(lang)) throw new ApiFailure("invalid_language");
   const hasText = typeof text === "string" && text.trim().length > 0;
   if (images !== undefined) {
-    if (hasText || dataB64 || mime !== "application/pdf" || !Array.isArray(images) || !images.length) throw new ApiFailure("invalid_request");
+    if (dataB64 || mime !== "application/pdf" || !Array.isArray(images) || !images.length) throw new ApiFailure("invalid_request");
     if (images.length > 12) throw new ApiFailure("too_many_pages", 413);
+    if (imagePages === undefined && hasText) throw new ApiFailure("invalid_request");
+    if (imagePages !== undefined && (!Array.isArray(imagePages) || imagePages.length !== images.length ||
+        imagePages.some((page, i) => !Number.isSafeInteger(page) || page <= (imagePages[i - 1] ?? 0)))) {
+      throw new ApiFailure("invalid_request");
+    }
+    if (hasText && text.length > MAX_TEXT) throw new ApiFailure("text_too_long", 413);
     let total = 0;
     for (const image of images) {
       if (typeof image !== "string" || !image.startsWith("data:image/jpeg;base64,")) throw new ApiFailure("invalid_image");
@@ -24,8 +30,9 @@ export function parseAnalyzeInput(body: unknown): AnalyzeInput {
       total += Buffer.byteLength(base64, "base64");
       if (total > MAX_IMG_BYTES) throw new ApiFailure("scan_too_large", 413);
     }
-    return { lang, filename: typeof filename === "string" ? filename.slice(0, 255) : "contract", mime, images };
+    return { lang, filename: typeof filename === "string" ? filename.slice(0, 255) : "contract", mime, images, imagePages, text: hasText ? text : undefined };
   }
+  if (imagePages !== undefined) throw new ApiFailure("invalid_request");
   if (hasText) {
     if (text.length > MAX_TEXT) throw new ApiFailure("text_too_long", 413);
     return { lang, filename: typeof filename === "string" ? filename.slice(0, 255) : "contract", mime: "text/plain", text };

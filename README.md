@@ -55,16 +55,16 @@ valid, provide legal advice or tell you whether to sign.
 
 ![Animated SignWise workflow: upload, extract, protect, analyse, verify and explain](docs/signwise-workflow.svg)
 
-1. **Upload** — choose one PDF, JPG, PNG or WebP file, up to 4 MB. PDFs can have
-   up to 12 pages.
-2. **Extract** — readable PDF text is extracted in your browser. PDFs containing
-   scans, images or vector graphics conservatively use images of all pages, so
-   visible content is not silently dropped. Even decorative graphics can trigger
-   this mode.
+1. **Upload** — choose one PDF, JPG, PNG or WebP file, up to 4 MB. SignWise can
+   analyse up to 12 pages as images in one PDF.
+2. **Extract** — readable PDF text is extracted in your browser. Pages with little
+   readable text and visible content are sent as numbered images after confirmation.
+   Readable pages in the same file are sent as text. Photographed content on a
+   page with substantial readable text can still be missed.
 3. **Protect** — recognised identifiers in text are replaced with placeholders
    before sending and restored in the browser afterwards. This is best-effort
    masking; names and other sensitive details may remain. Filenames stay local.
-4. **Analyse** — Azure OpenAI returns findings, amounts, dates, explanations and
+4. **Analyse** — the configured Azure model returns findings, amounts, dates, explanations and
    source references in a structured response.
 5. **Verify** — Zod checks the response structure. Where extracted text is
    available, quoted wording is matched against it.
@@ -100,7 +100,7 @@ clarify with the other party.
 
 ## Run locally
 
-You need Node.js 20 or newer.
+You need Node.js 22.
 
 ```bash
 npm install
@@ -117,7 +117,28 @@ npm run build  # type-check and create the production build
 The prepared examples and their language switch work without an API key. Asking
 a new question or analysing your own upload requires the model connection below.
 
-## Connect Azure OpenAI
+## Connect Microsoft Foundry
+
+The deployed app can run analysis through a versioned Foundry prompt agent.
+Create the prompt agent using `ANALYZE_SYSTEM` from [`api/_model.ts`](api/_model.ts)
+and a vision-capable model deployment. Set its response format to `json_object`
+and its maximum output to 16,000 tokens in the agent definition. The same deployment handles follow-up
+questions and translation as direct model requests with their own instructions.
+
+```env
+FOUNDRY_PROJECT_ENDPOINT=https://your-resource.services.ai.azure.com/api/projects/your-project
+FOUNDRY_AGENT_NAME=your-agent-name
+FOUNDRY_AGENT_VERSION=1
+FOUNDRY_MODEL_DEPLOYMENT=your-deployment-name
+```
+
+In local development, sign in with `az login`. In App Service, enable a
+system-assigned managed identity and give it access to the project and model
+inference. The app uses stateless requests with response storage disabled. Its
+own schema validation and browser-side quote checks still run with Foundry.
+See the [Foundry agent runtime documentation](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/runtime-components).
+
+### Direct Azure OpenAI connection
 
 Copy [`.env.example`](.env.example) to `.env.local` and add:
 
@@ -135,11 +156,12 @@ they are never replaced with sample results. The prepared examples remain availa
 ### If an upload fails
 
 - **AI connection needs updating:** check that the Azure endpoint and key belong
-  to the same resource. Local `.env.local` settings can differ from the deployed
+  to the same resource, or check the Foundry identity and project access. Local `.env.local` settings can differ from the deployed
   app. Restart the development server after changing them; never commit keys.
 - **Capacity or usage limit:** wait and check the Azure deployment's limits.
-- **Timed out or cut short:** retry, or use a shorter document. Cancellation stays
-  available, and failed output is never presented as your analysis.
+- **Timed out:** retry the same file. The analysis service did not finish in time.
+- **Response cut short:** try again. A shorter document can help if the generated
+  analysis repeatedly exceeds the model's output limit.
 
 Authentication, timeout and invalid-response failures are reported separately.
 Server diagnostics record safe categories, not contract text or provider error
@@ -169,13 +191,28 @@ example journey lighter.
 SignWise runs as one Node process: Express serves the built React app and the three
 API endpoints.
 
-1. Create a Linux Web App using Node.js 20 or newer.
+1. Create a Linux Web App using Node.js 22.
 2. Set the startup command to `npm start`.
-3. Add the Azure OpenAI variables in the Web App settings.
+3. Add the Foundry variables in the Web App settings and enable its managed
+   identity, or add the direct Azure OpenAI variables.
 4. Deploy the repository with build-on-deploy enabled.
 
 For zip deployments, use `--clean true` so files removed from the repository do not
 remain on the server.
+
+### Before accepting customer contracts
+
+- Verify the model deployment's data-processing geography. The App Service
+  region and Foundry project region alone do not set the inference geography.
+  Publish the operator's approved privacy notice with a working contact, the
+  verified processing location, and the applicable retention information.
+- Configure shared request limits, usage alerts and a budget for the deployment.
+  The built-in per-IP and concurrent-request limits apply per server process.
+- Use synthetic or approved test contracts to check the selected model for
+  missing clauses, incorrect figures, and latency. Run `npm run test:pdf-browser`
+  for browser extraction checks and `npm run audit -- --runs 3 --lang de,en`
+  for the synthetic model audit. Keep long, scanned and mixed PDFs in the
+  release test set and confirm difficult cases on the target deployment.
 
 ## Useful technical notes
 

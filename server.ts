@@ -36,6 +36,9 @@ export function createApp() {
     res.status(tooLarge ? 413 : badJson ? 400 : 500).json({ error: tooLarge ? "too_large" : badJson ? "invalid_json" : "internal_error" });
   });
 
+  // Vite includes a content hash in asset filenames, so repeat visits can
+  // reuse the bundles and the PDF worker across deployments.
+  app.use("/assets", express.static(path.join(dist, "assets"), { immutable: true, maxAge: "1y" }));
   app.use(express.static(dist));
   // SPA fallback: any non-api GET returns index.html.
   app.get(/^\/(?!api\/).*/, (_req, res) => res.sendFile(path.join(dist, "index.html")));

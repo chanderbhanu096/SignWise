@@ -427,19 +427,34 @@ button:disabled:hover { transform: none; }
 .pay-hero .link-btn { margin-top: 6px; }
 .overview-head.chart-head { align-items: center; }
 .chart-title { font-size: 18px; }
-.chart-block { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); }
-.chart-total { font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.chart-block { container-type: inline-size; container-name: payments; margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); }
+.chart-total { font-size: 13px; font-weight: 600; color: var(--muted); }
 .chart-note { margin-top: 4px; font-size: 13.5px; color: var(--ink-2); }
-.chart { display: flex; align-items: flex-end; gap: 8px; height: 160px; margin-top: 16px; overflow-x: auto; overflow-y: hidden; }
-.bar-col { flex: 1; min-width: 54px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; gap: 6px; height: 100%; }
-.bar-amt { font-size: 11px; color: var(--muted-2); }
-.bar-track { width: 100%; display: flex; align-items: flex-end; }
-.bar { width: 100%; min-height: 3px; border-radius: 6px 6px 3px 3px; background: #a9d3d6; overflow: hidden; }
-/* The extra payment sits on top of the base rather than recolouring the whole
-   bar, so its size is readable against a salary that dwarfs it. */
-.bar-extra { width: 100%; background: var(--brand); }
+.chart { display: grid; margin-top: 16px; font-variant-numeric: tabular-nums; }
+.chart-axis { display: contents; color: var(--muted); font-size: 12px; font-weight: 600; }
+.chart-axis span:first-child { grid-row: 3; text-align: center; margin-top: 4px; }
+.chart-axis span:last-child { grid-row: 1; }
+.chart-plot { grid-row: 2; display: grid; grid-template-columns: repeat(12, minmax(max-content, 1fr)); gap: 8px; height: 156px; margin-top: 8px; overflow-x: auto; }
+.bar-col { display: grid; grid-template-areas: "amount" "track" "month"; grid-template-rows: auto minmax(0, 1fr) auto; gap: 6px; justify-items: center; }
+.bar-amt { grid-area: amount; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+.bar-m { grid-area: month; font-size: 12px; color: var(--muted); }
+.bar-track { grid-area: track; width: 100%; display: flex; align-items: flex-end; border-bottom: 1px solid var(--line); }
+.bar { display: flex; width: 100%; height: var(--bar-size); border-radius: 4px 4px 0 0; background: #a9d3d6; overflow: hidden; }
+.bar-extra { width: 100%; height: var(--extra-size); background: var(--brand); }
 .bar-col.tall .bar-amt { font-weight: 700; color: var(--brand-strong); }
-.bar-m { font-size: 12px; color: var(--muted-2); }
+
+@container payments (max-width: 46rem) {
+  .overview-head.chart-head { gap: 4px 14px; }
+  .chart-axis { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .chart-axis span:first-child { margin: 0; }
+  .chart-plot { grid-template-columns: auto minmax(0, 1fr) max-content; align-items: center; gap: 4px 12px; height: auto; overflow: visible; border-top: 1px solid var(--line); padding-top: 6px; }
+  .bar-col { display: contents; }
+  .bar-m, .bar-amt, .bar-track { grid-area: auto; }
+  .bar-m, .bar-amt { text-align: right; line-height: 1.55; }
+  .bar-track { height: 9px; border: 0; background: var(--surface-2); }
+  .bar { width: var(--bar-size); height: 100%; justify-content: flex-end; border-radius: 0 3px 3px 0; }
+  .bar-extra { width: var(--extra-size); height: 100%; }
+}
 .chart-scale-note { margin-top: 12px; color: var(--muted-2); font-size: 12px; line-height: 1.5; }
 .money-notes { list-style: none; display: grid; gap: 12px; }
 .money-notes li { padding-top: 12px; border-top: 1px solid var(--line); }
@@ -692,10 +707,10 @@ li.law-ref > .law-ref-label { display: inline-block; padding: 6px 2px; } /* plai
 }
 
 @media (max-width: 860px) {
-  .money, .two, .split { grid-template-columns: 1fr; }
+  .money, .two, .split { grid-template-columns: minmax(0, 1fr); }
   .review-list, .clarification-list, .understanding-list { grid-template-columns: 1fr; }
   .commitment-grid { grid-template-columns: 1fr 1fr; }
-  .glance { grid-template-columns: 1fr 1fr; }
+  .glance { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .doc-side { position: static; }
   .doc { max-height: none; }
   .panel { top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-height: 88vh; border-left: none; border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; animation: sheet 0.22s ease-out; }
@@ -718,12 +733,12 @@ li.law-ref > .law-ref-label { display: inline-block; padding: 6px 2px; } /* plai
   .pill { min-width: 42px; padding: 0 9px; font-size: 14px; }
   /* The screen switcher wrapped onto four rows and ate the first screenful.
      One swipeable row instead; the nav keeps its accessible name without the label. */
-  .nav { padding: 10px 12px 0; gap: 6px; }
-  .nav-tabs { gap: 6px; }
-  .nav-btn { padding: 6px 6px; font-size: 12.5px; }
+  .nav { max-width: 100%; padding: 10px 12px 0; gap: 6px; }
+  .nav-tabs { grid-template-columns: auto auto minmax(0, 1fr); gap: 4px; }
+  .nav-btn { overflow-wrap: anywhere; padding: 6px 4px; font-size: 12.5px; }
   /* Phone: the label would cost a tab's worth of width. The + keeps its
      accessible name from the .sr-only span. */
-  .nav-new { padding: 0 12px; }
+  .nav-new { min-width: 44px; justify-content: center; padding: 0 6px; }
   .nav-new-label { display: none; }
   .nav-new span[aria-hidden] { font-size: 20px; line-height: 1; }
   /* Cards, rows and controls that were a few pixels over the edge */
@@ -736,23 +751,14 @@ li.law-ref > .law-ref-label { display: inline-block; padding: 6px 2px; } /* plai
   .pay-hero { flex-direction: column; align-items: stretch; padding: 18px; gap: 14px; }
   .pay-amount { font-size: 38px; }
   .pay-aside { gap: 12px 22px; padding-top: 12px; border-top: 1px solid rgba(15,95,107,0.18); }
+  .glance > div { min-width: 0; padding: 12px; overflow-wrap: anywhere; }
+  .glance .money-source { max-width: 100%; text-align: left; }
   .seg { width: 100%; }
-  .seg button { flex: 1; min-width: 0; padding: 0 10px; font-size: 14px; }
+  .seg button { flex: 1 1 auto; min-width: 0; padding: 0 4px; font-size: 14px; }
+  .doc p, .doc-side { overflow-wrap: anywhere; }
   .ask-row { flex-wrap: wrap; }
   .ask-row input { flex: 1 1 100%; min-width: 0; }
   .ask-row .btn { width: 100%; }
-  /* Twelve months don't fit a phone: scroll the chart, keep the labels readable.
-     A wider column than the 12-up desktop layout, and a fade on the trailing
-     edge — the scrollbar itself is invisible on most phones, so nothing else
-     here would tell a thumb that most months are still off to the right. The
-     matching padding-right gives the last bar room to scroll clear of that
-     fade, so the one figure a reader scrolls all the way to is never the one
-     partly masked. */
-  .chart { gap: 8px; height: 150px; padding-bottom: 6px; padding-right: 26px;
-    mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent);
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); }
-  .bar-col { flex: 0 0 46px; min-width: 46px; }
-  .bar-amt { font-size: 11.5px; }
   /* Title + count + chevron on one line, description full width beneath, instead
      of a five-line description squeezed into a narrow column. */
   .sec-head { padding: 12px 16px; grid-template-areas: "title count chevron" "sub sub sub"; row-gap: 6px; }
@@ -802,6 +808,8 @@ li.law-ref > .law-ref-label { display: inline-block; padding: 6px 2px; } /* plai
 }
 
 @media (max-width: 360px) {
+  .glance { grid-template-columns: minmax(0, 1fr); }
+  .glance > div { padding: 10px 14px; }
   .upload-eyebrow::before, .upload-eyebrow::after { width: 20px; }
   .upload-hero { margin-top: 6px; }
   .upload-intro { padding: 14px 0 0; }
@@ -868,6 +876,14 @@ li.law-ref > .law-ref-label { display: inline-block; padding: 6px 2px; } /* plai
 .fig[data-kind="derived"] .fig-src, .fig[data-kind="context"] .fig-src { color: var(--ink); }
 .figs-note { margin: 10px 0 0; font-size: 12px; color: var(--muted-2); }
 
+.print-clause-ref { display: none; }
+
+@page {
+  size: auto; margin: 16mm 18mm 17mm;
+  @bottom-left { content: "SignWise"; font: 9pt Arial, sans-serif; color: #355b61; }
+  @bottom-right { content: counter(page); font: 9pt Arial, sans-serif; color: #355b61; }
+}
+
 @media print {
   .hdr, .nav, .banner, .overview-foot, .seg, .ask-chips, .ask-row, .link-btn, .finding-caret, .print-status, .sec-chevron, .attn-note { display: none !important; }
   /* A saved brief must retain the same example/scan/confidence caveats as the UI. */
@@ -880,17 +896,48 @@ li.law-ref > .law-ref-label { display: inline-block; padding: 6px 2px; } /* plai
   .upload-card, .example-strip { background: #fff; box-shadow: none; backdrop-filter: none; }
   .card { break-inside: avoid; border-color: #ccc; }
   .pay-hero { break-inside: avoid; padding: 16px 18px; background: #fff; border-color: #ccc; }
-  .decision-hero { padding: 20px; background: #fff; }
+  .app { min-height: 0; padding: 0; overflow: visible; }
+  .site-foot, .law-cite-cta, .decision-source-hint, .decision-screen .details-chevron { display: none; }
+  .banner.result-notice { max-width: none; margin: 0 0 3mm; padding: 0; border: 0; }
+  .result-notice .banner-in { padding: 2mm 3mm; border: 0; border-left: 2pt solid #558487; border-radius: 0; background: #f1f5f4; color: #304c50; font-size: 9pt; }
+  section.screen.decision-screen { max-width: none; padding: 0; color: #172f32; font: 10pt/1.38 Arial, sans-serif; }
+  .decision-screen p { orphans: 2; widows: 2; }
+  .decision-hero { padding: 3mm 0 4mm; border: 0; border-bottom: 1.5pt solid var(--brand); border-radius: 0; background: white; }
   .decision-hero::after { display: none; }
-  .commitment-card, .review-card, .clarification-card, .understanding-item { break-inside: avoid; box-shadow: none; }
-  /* The screen tells review and clarify apart with a tint; paper has no such
-     wash by default (most print dialogs skip background colours unless asked),
-     so here — where a nested border is the normal way to bound a printed
-     block, not the card fatigue the screen de-bulking pass fixed — a border
-     takes over the same job. */
-  .decision-panel { background: #fff; border: 1px solid #ccc; border-radius: 10px; padding: 16px 18px; break-inside: avoid; }
-  .understanding-item .understanding-answer { display: block !important; }
-  .decision-disclaimer { background: #fff; border: 1px solid #ccc; }
+  .decision-kicker { font-size: 8.5pt; }
+  .decision-title { margin: 1.5mm 0 0; font-size: 26pt; line-height: 1.1; }
+  .decision-lead { max-width: none; margin-top: 2mm; font-size: 10.5pt; }
+  .decision-section, .decision-panel { margin: 5mm 0 0; padding: 0; border: 0; background: white; }
+  .decision-attention-grid, .review-list, .clarification-list, .understanding-list, .law-list { display: block; margin: 0; }
+  .decision-section-head, .decision-panel-head { gap: 2.5mm; align-items: baseline; margin-bottom: 2mm; break-after: avoid; }
+  .decision-step { display: inline; width: auto; height: auto; color: var(--brand); background: transparent; font-size: 13pt; }
+  .decision-section-head h2, .decision-panel-head h2 { font-size: 14pt; }
+  .decision-section-head p, .decision-panel-head p { margin: 1mm 0 0; font-size: 9pt; }
+  .understanding-section .decision-section-head p { display: none; }
+  .commitment-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2mm 4mm; margin: 0; }
+  .commitment-card, .review-card, .clarification-card, .law-card, .understanding-item {
+    display: block; padding: 2.5mm 0; border: 0; border-top: 0.6pt solid #becfce; border-radius: 0; box-shadow: none; background: white; break-inside: avoid; overflow: visible;
+  }
+  .commitment-value, .commitment-value[data-len] { font-size: 15pt; line-height: 1.16; letter-spacing: -0.2pt; color: var(--brand-strong); }
+  .commitment-value[data-len="long"] { font-size: 11pt; }
+  .decision-screen h3, .understanding-item summary { font-size: 10.5pt; }
+  .commitment-card h3, .commitment-card p, .review-card p, .clarification-card p { margin: 0.8mm 0 0; }
+  .commitment-card p, .review-card p, .clarification-card p, .law-row p { font-size: 10pt; line-height: 1.38; }
+  .decision-screen .sev { color: #233b3d; background: white; }
+  .review-card .sev { float: right; margin: 0 0 1mm 3mm; font-size: 8pt; min-height: 0; }
+  .print-clause-ref { display: block; margin-top: 1mm; color: #3c6065; font-size: 8.5pt; }
+  .law-cite { font-size: 11pt; margin-bottom: 1.5mm; }
+  .law-row { display: grid; grid-template-columns: 31mm 1fr; gap: 3mm; }
+  .law-row + .law-row { border: 0; padding: 0; margin-top: 1mm; }
+  .law-col-label, .answer-label { margin: 0; font-size: 8pt; }
+  .law-scope, .law-limit, .brief-empty, .decision-disclaimer { margin-top: 2mm; font-size: 9pt; }
+  .clarification-list { break-inside: avoid; }
+  .decision-screen .understanding-item summary { grid-template-columns: auto 1fr; gap: 2mm; align-items: baseline; min-height: 0; padding: 0; }
+  .decision-screen .question-number { display: inline; width: auto; height: auto; font-size: 10pt; color: var(--brand); background: white; }
+  .understanding-answer { display: block; padding: 0; border: 0; }
+  .understanding-answer .answer-label { display: none; }
+  .understanding-answer p { margin: 1mm 0 0; }
+  .decision-disclaimer { max-width: none; padding: 3mm 0 0; border-radius: 0; border-top: 1pt solid var(--brand); background: white; break-inside: avoid; }
   /* The contract pane scrolls inside a 70vh box on screen. On paper that box is
      the whole print: Ctrl+P from the contract screen came out as one screenful of
      the document and nothing after it. */

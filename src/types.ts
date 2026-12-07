@@ -47,6 +47,10 @@ export const MoneyItemSchema = z.object({
   clauseId: z.string().optional(), // exact source when this item is stated in a surfaced clause
   freq: z.enum(["once", "monthly", "annual"]).optional(), // default "once"
   timingMonth: z.number().int().min(0).max(11).nullable().optional(), // 0-11 if a known month
+  installments: z.array(z.object({
+    month: z.number().int().min(0).max(11),
+    amount: z.number().positive(),
+  })).min(2).max(12).optional(),
   kind: z.enum(["salary", "rent", "deposit", "bonus", "holiday_pay", "fee", "variable", "other"]).optional(),
 });
 export const OneTimeSchema = MoneyItemSchema; // legacy alias

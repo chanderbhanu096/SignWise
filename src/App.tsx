@@ -21,9 +21,10 @@ import logoSrc from "./assets/signwise-logo.svg";
 type Screen = "upload" | "analyzing" | "overview" | "original" | "decision";
 
 type Source = "sample" | "upload";
-type PendingImages = { file: File; pages: number | null; images?: string[]; task: ReturnType<ContractSession["ticket"]> };
+type PendingImages = { file: File; pages: number | null; text: string | null; images?: string[]; imagePages?: number[]; task: ReturnType<ContractSession["ticket"]> };
 
 function errMessage(code: string, lang: Lang): string {
+  if (code === "example_load_failed") return t(lang).exampleLoadFailed;
   const de = lang === "de";
   const map: Record<string, string> = de
     ? {
@@ -34,7 +35,7 @@ function errMessage(code: string, lang: Lang): string {
         empty_file: "Die Datei war leer.",
         unreadable_pdf: "Dieses PDF konnte nicht geöffnet werden. Prüfen Sie, ob es beschädigt oder passwortgeschützt ist, oder laden Sie eine lesbare Kopie hoch.",
         no_readable_content: "Kein lesbarer Vertragstext gefunden. Bitte versuchen Sie eine deutlichere Datei.",
-        too_many_pages: "Bitte laden Sie höchstens 12 Seiten pro Vertrag hoch.",
+        too_many_pages: "Pro Vertrag können höchstens 12 Seiten als Bilder analysiert werden.",
         scan_too_large: "Die gescannten Seiten sind zu groß. Bitte verwenden Sie ein kleineres PDF oder weniger Seiten.",
         service_unavailable: "Die KI-Analyse ist derzeit nicht verfügbar. Versuchen Sie es später erneut oder öffnen Sie eines der Beispiele unten.",
         service_authentication_failed: "Die Verbindung zum KI-Dienst muss neu eingerichtet werden. Das ist ein Problem der Dienstkonfiguration, nicht Ihres Dokuments. Die Beispiele funktionieren weiterhin.",
@@ -43,7 +44,7 @@ function errMessage(code: string, lang: Lang): string {
         service_limit_reached: "Der KI-Dienst hat seine aktuelle Kapazitäts- oder Nutzungsgrenze erreicht. Bitte versuchen Sie es später erneut.",
         response_truncated: "Die KI-Antwort wurde abgeschnitten. Bitte versuchen Sie es erneut oder verwenden Sie ein kürzeres Dokument.",
         model_response_invalid: "Die KI-Antwort konnte nicht zuverlässig verarbeitet werden. Es wurde keine Analyse angezeigt. Bitte versuchen Sie es erneut.",
-        request_timeout: "Die Analyse hat zu lange gedauert. Bitte versuchen Sie es erneut, gegebenenfalls mit einem kürzeren Dokument.",
+        request_timeout: "Der Analysedienst hat nicht rechtzeitig geantwortet. Sie können dieselbe Datei erneut versuchen.",
         too_many_requests: "Zu viele Anfragen in kurzer Zeit. Bitte warten Sie ein paar Minuten — Ihr Vertrag ist nicht das Problem. Die Beispiele unten funktionieren weiterhin.",
         analysis_failed: "Bei der Analyse ist etwas schiefgegangen.",
       }
@@ -55,7 +56,7 @@ function errMessage(code: string, lang: Lang): string {
         empty_file: "The file was empty.",
         unreadable_pdf: "This PDF could not be opened. Check whether it is damaged or password-protected, or upload a readable copy.",
         no_readable_content: "No readable contract text was found. Please try a clearer file.",
-        too_many_pages: "Please upload no more than 12 pages per contract.",
+        too_many_pages: "Up to 12 pages per contract can be analysed as images.",
         scan_too_large: "The scanned pages are too large. Please use a smaller PDF or fewer pages.",
         service_unavailable: "AI analysis is currently unavailable. Try again later or open one of the examples below.",
         service_authentication_failed: "The AI service connection needs updating. This is a service configuration problem, not a problem with your document. The examples still work.",
@@ -64,7 +65,7 @@ function errMessage(code: string, lang: Lang): string {
         service_limit_reached: "The AI service has reached its current capacity or usage limit. Please try again later.",
         response_truncated: "The AI response was cut short. Please try again or use a shorter document.",
         model_response_invalid: "The AI response could not be processed reliably, so no analysis was shown. Please try again.",
-        request_timeout: "The analysis took too long. Please try again, perhaps with a shorter document.",
+        request_timeout: "The analysis service didn’t respond in time. You can try the same file again.",
         too_many_requests: "Too many requests in a short time. Please wait a few minutes — your contract is not the problem. The examples below still work.",
         analysis_failed: "Something went wrong during analysis.",
       };
@@ -200,17 +201,18 @@ export default function App() {
       let text: string | null = null;
       let pages: number | null = null;
       let images: string[] | undefined;
+      let imagePages: number[] | undefined;
       if (contractMimeType(file) === "application/pdf") {
         const { extractPdfText } = await import("./pdf");
         if (!task.isCurrent()) return;
         const buf = await file.arrayBuffer();
-        ({ text, pages, images } = await extractPdfText(buf, task.signal));
+        ({ text, pages, images, imagePages } = await extractPdfText(buf, task.signal));
       }
       if (!task.isCurrent()) return;
-      if (!text) {
+      if (images?.length || !text) {
         // The person must see this document-specific disclosure before any
         // unmasked page/photo leaves the browser, not after the model response.
-        setImageReview({ file, pages, images, task });
+        setImageReview({ file, pages, text, images, imagePages, task });
         return;
       }
       await completeUpload(file, text, pages, images, task);
@@ -221,17 +223,17 @@ export default function App() {
     }
   }
 
-  async function completeUpload(file: File, text: string | null, pages: number | null, images: string[] | undefined, task: PendingImages["task"]) {
+  async function completeUpload(file: File, text: string | null, pages: number | null, images: string[] | undefined, task: PendingImages["task"], imagePages?: number[]) {
     if (!task.isCurrent()) return;
     setPhase("model");
     try {
-      const a = await analyze(file, lang, text, task.signal, images);
+      const a = await analyze(file, lang, text, task.signal, images, imagePages);
       if (!task.isCurrent()) return;
       setPhase("verify");
-      const checked = verifyAnalysis(a, text);
+      const checked = verifyAnalysis(a, images?.length ? null : text);
       sessionRef.current.translations.set(lang, checked);
       setAnalysis(checked);
-      setDocText(text);
+      setDocText(images?.length ? null : text);
       setDocPages(pages);
       setScreen("overview");
     } catch (e) {
@@ -462,7 +464,7 @@ export default function App() {
 
       <main>
         {screen === "upload" && (
-          <Upload lang={lang} onUpload={startUpload} onExample={startExample} onEmploymentExample={startEmploymentExample} error={error === "example_load_failed" ? s.exampleLoadFailed : error ? errMessage(error, lang) : null} />
+          <Upload lang={lang} onUpload={startUpload} onExample={startExample} onEmploymentExample={startEmploymentExample} loadingExample={loadingExample} error={error ? errMessage(error, lang) : null} />
         )}
         {screen === "analyzing" && <Analyzing lang={lang} phase={phase} filename={filename} onCancel={() => { resetContract(); setScreen("upload"); }} />}
         {screen === "overview" && analysis && (
@@ -503,7 +505,7 @@ export default function App() {
             onOriginal={goOriginal}
             onDownload={() => {
               setDlMsg(s.summaryReady);
-              setTimeout(() => window.print(), 200);
+              window.print();
             }}
             dlMsg={dlMsg}
           />
@@ -522,15 +524,15 @@ export default function App() {
         open={!!imageReview}
         title={lang === "de" ? "Dieses Dokument als Bilder analysieren?" : "Analyse this document as images?"}
         body={lang === "de"
-          ? "Dieses Dokument enthält einen Scan, Bilder oder grafische Inhalte. Für eine vollständige Analyse werden alle Seiten als Bilder an Azure OpenAI gesendet, einschließlich sichtbarer Namen, Unterschriften und anderer persönlicher Daten. Diese Daten werden nicht maskiert. Zitate können dabei nicht unabhängig geprüft werden. Fahren Sie nur fort, wenn Sie das Dokument so teilen dürfen."
-          : "This document contains a scan, images or graphics. To avoid missing content, all pages will be sent as images to Azure OpenAI, including visible names, signatures and other personal details. These details will not be masked. Quotes cannot be independently verified in this mode. Continue only if you are allowed to share the document this way."}
+          ? "Seiten, die als Bilder gelesen werden müssen, werden an den Azure-KI-Dienst gesendet. Sichtbare Namen, Unterschriften und andere persönliche Daten bleiben auf diesen Bildern sichtbar. Auf lesbaren Textseiten werden einige Angaben maskiert. Prüfen Sie Zitate mit Ihrer Datei und fahren Sie nur fort, wenn Sie das Dokument so teilen dürfen."
+          : "Pages that need image analysis are sent to the Azure AI service. Visible names, signatures and other personal details stay visible on those images. Some identifiers on readable text pages are masked. Check quotes against your file and continue only if you can share it this way."}
         cancelLabel={lang === "de" ? "Zurück zum Upload" : "Back to upload"}
         confirmLabel={lang === "de" ? "Bilder senden und analysieren" : "Send images and analyse"}
         onCancel={() => { resetContract(); setScreen("upload"); }}
         onConfirm={() => {
           const pending = imageReview;
           setImageReview(null);
-          if (pending) void completeUpload(pending.file, null, pending.pages, pending.images, pending.task);
+          if (pending) void completeUpload(pending.file, pending.text, pending.pages, pending.images, pending.task, pending.imagePages);
         }}
       />
 

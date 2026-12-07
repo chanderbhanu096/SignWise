@@ -123,7 +123,7 @@ test("provider authentication failures have a safe actionable error without leak
   const handler = createAnalyzeHandler(async () => {
     throw new AuthenticationError(401,
       { code: "401", message: "PRIVATE_PROVIDER_DETAIL_AND_CREDENTIAL" },
-      "PRIVATE_PROVIDER_DETAIL_AND_CREDENTIAL", {});
+      "PRIVATE_PROVIDER_DETAIL_AND_CREDENTIAL", new Headers());
   });
   const { req, res } = exchange({ lang: "en", text: "Synthetic local contract." });
   await handler(req, res);
@@ -234,6 +234,7 @@ test("a caller cannot spend the whole model budget in a loop", async () => {
   // choose — reading the first would let a caller rename itself on every request.
   assert.equal(callerKey({ headers: { "x-forwarded-for": "1.2.3.4, 198.51.100.4:51234" }, socket: {} }), "198.51.100.4");
   assert.equal(callerKey({ headers: {}, socket: { remoteAddress: "198.51.100.9" } }), "198.51.100.9");
+  assert.equal(callerKey({ headers: {}, socket: { remoteAddress: "2001:db8::1234" } }), "2001:db8::1234");
   assert.equal(callerKey({ headers: { "x-azure-clientip": "198.51.100.7", "x-forwarded-for": "1.2.3.4" }, socket: {} }), "198.51.100.7");
 
   // And a spoofed prefix does not buy a fresh budget.
