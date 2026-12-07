@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import type { Analysis } from "../types";
 import { t } from "../i18n";
 import { getDecisionSummary } from "../decision";
+import { HAND } from "../design";
 import { SectionIndex } from "../components/SectionIndex";
 import { lawCheckScope, type LawHit } from "../lawcheck";
 import { getOfficialLawUrl } from "../contract";
@@ -304,6 +305,19 @@ export function Decision({
             ))}
           </div>
         </section>
+      )}
+
+      {HAND === "full" && (
+        <div className="sig-line">
+          <div>
+            <span className="sig-rule" aria-hidden="true" />
+            <span className="sig-label">{analysis.lang === "de" ? "Ort, Datum" : "Place, date"}</span>
+          </div>
+          <div>
+            <span className="sig-rule sig-swash" aria-hidden="true" />
+            <span className="sig-label">{analysis.lang === "de" ? "Ihre Unterschrift, auf dem Papiervertrag. SignWise unterschreibt nichts und bewertet nichts." : "Your signature, on the paper contract. SignWise signs nothing and judges nothing."}</span>
+          </div>
+        </div>
       )}
 
       <div className="overview-foot decision-actions">

@@ -1,0 +1,88 @@
+/* Handmade layer. Three intensities, set by src/design.ts:
+   subtle  paper sheets, red-pen and highlighter marks, no glow blobs or
+           spaced-out capitals
+   medium  + hand-drawn number circles, squiggle underlines, a wobbly header
+           rule, the contract in a book serif
+   full    + short handwritten margin remarks, a notebook margin, a tilted
+           "ask" note and a signature line on the last screen
+   Colours are the app's own tokens; nothing new is introduced. Screen only:
+   the printed brief keeps its plain layout. */
+
+@media screen {
+
+/* ---------- subtle (all three variants) ---------- */
+html[data-hand] .app::before, html[data-hand] .hdr::after,
+html[data-hand] section.screen.upload-screen::before, html[data-hand] section.screen.upload-screen::after,
+html[data-hand] .upload-intro::after, html[data-hand] .decision-hero::after { display: none !important; }
+html[data-hand] body, html[data-hand] .app { background: var(--bg); }
+html[data-hand] .hdr { background: rgba(245, 247, 246, 0.95); box-shadow: none; border-bottom: 1px solid var(--line-2); }
+
+/* Paper sheets with a slightly offset edge instead of floating soft cards. */
+html[data-hand] .card, html[data-hand] .upload-card, html[data-hand] .example-strip, html[data-hand] .doc, html[data-hand] .glance, html[data-hand] .review-card, html[data-hand] .clarification-card, html[data-hand] .law-card {
+  border-color: var(--line-2); border-radius: 4px 8px 5px 9px; box-shadow: 4px 5px 0 var(--line); }
+html[data-hand] .decision-hero { background: var(--surface); border-color: var(--line-2); border-radius: 5px 9px 4px 8px; box-shadow: 5px 6px 0 var(--brand-tint); }
+
+html[data-hand] .pay-hero { background: var(--brand-tint); border-radius: 5px 9px 4px 8px; }
+
+/* Spaced-out capital labels read as template chrome: sentence case instead. */
+html[data-hand] .glance dt, html[data-hand] .money-label, html[data-hand] .upload-eyebrow, html[data-hand] .example-eyebrow, html[data-hand] .decision-kicker,
+html[data-hand] .upload-benefits-label, html[data-hand] .law-col-label, html[data-hand] .attn-label, html[data-hand] .doc-page { text-transform: none; letter-spacing: 0; font-size: 14px; }
+html[data-hand] .upload-eyebrow::before, html[data-hand] .upload-eyebrow::after { display: none; }
+
+/* Severity as pen marks. */
+html[data-hand] .finding[data-level="important"]::before { display: none; }
+html[data-hand] .finding[data-level="important"] { box-shadow: 4px 5px 0 var(--imp-bg); border-color: var(--imp-bd); }
+html[data-hand] .finding[data-level="important"] .finding-title { text-decoration: underline wavy var(--imp-fg); text-decoration-thickness: 1.5px; text-underline-offset: 5px; }
+html[data-hand] .finding[data-level="check"] .finding-title { background: var(--chk-bd); padding: 0 4px; border-radius: 4px 11px 5px 12px / 9px 5px 11px 6px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+html[data-hand] .finding:hover { transform: none; box-shadow: 4px 5px 0 var(--brand-tint); }
+html[data-hand] .doc-clause[data-tone="important"] { background: transparent; border-left-color: transparent; }
+html[data-hand] .doc-clause[data-tone="important"] p { text-decoration: underline wavy rgba(142, 10, 10, 0.55); text-decoration-thickness: 1.2px; text-underline-offset: 5px; }
+html[data-hand] .doc-clause[data-tone="check"] { background: transparent; border-left-color: transparent; }
+html[data-hand] .doc-clause[data-tone="check"] p { display: inline; background: var(--chk-bd); padding: 1px 3px; box-decoration-break: clone; -webkit-box-decoration-break: clone; border-radius: 3px 8px 4px 9px; }
+html[data-hand] .money-row { border-top: 1px dashed var(--line-2); }
+html[data-hand] .btn, html[data-hand] .drop-cta, html[data-hand] .attn-chip, html[data-hand] .nav-btn, html[data-hand] .pill, html[data-hand] .sec-index button { border-radius: 10px 13px 9px 12px; }
+html[data-hand] .sample-stamp { transform: rotate(-6deg); }
+
+/* ---------- medium ---------- */
+:is(html[data-hand="medium"], html[data-hand="full"]) .hdr { border-bottom: 0; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='8' viewBox='0 0 1200 8' preserveAspectRatio='none'%3E%3Cpath d='M0 4 C150 1 280 7 450 4 S760 1 900 4 S1110 7 1200 3' fill='none' stroke='%2312262b' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: bottom left; background-size: 100% 8px; }
+:is(html[data-hand="medium"], html[data-hand="full"]) .section-h, :is(html[data-hand="medium"], html[data-hand="full"]) .decision-section-head h2, :is(html[data-hand="medium"], html[data-hand="full"]) .overview-card-title { padding-bottom: 8px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='10' viewBox='0 0 200 10' preserveAspectRatio='none'%3E%3Cpath d='M2 6 C50 2 110 8 198 4' fill='none' stroke='%230f5f6b' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: left bottom; background-size: 180px 9px; }
+:is(html[data-hand="medium"], html[data-hand="full"]) .finding-n, :is(html[data-hand="medium"], html[data-hand="full"]) .decision-step { background: transparent no-repeat center / 100% 100%; border-radius: 0; font-family: "Source Serif 4 Variable", Georgia, serif; font-weight: 600; }
+:is(html[data-hand="medium"], html[data-hand="full"]) .finding-n { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32' preserveAspectRatio='none'%3E%3Cpath d='M18 3.5c6.5.5 11 5.3 10.5 12.2S22.6 28.6 15.6 28.2 3.4 22.4 3.8 15.4 9.6 3.2 16.4 3.6c2.4.2 4.4 1.2 5.8 2.6' fill='none' stroke='%230f5f6b' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E"); color: var(--brand); }
+:is(html[data-hand="medium"], html[data-hand="full"]) .finding[data-level="important"] .finding-n { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32' preserveAspectRatio='none'%3E%3Cpath d='M18 3.5c6.5.5 11 5.3 10.5 12.2S22.6 28.6 15.6 28.2 3.4 22.4 3.8 15.4 9.6 3.2 16.4 3.6c2.4.2 4.4 1.2 5.8 2.6' fill='none' stroke='%238e0a0a' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E"); color: var(--imp-fg); }
+:is(html[data-hand="medium"], html[data-hand="full"]) .finding[data-level="check"] .finding-n { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32' preserveAspectRatio='none'%3E%3Cpath d='M18 3.5c6.5.5 11 5.3 10.5 12.2S22.6 28.6 15.6 28.2 3.4 22.4 3.8 15.4 9.6 3.2 16.4 3.6c2.4.2 4.4 1.2 5.8 2.6' fill='none' stroke='%238a5300' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E"); color: var(--chk-fg); }
+:is(html[data-hand="medium"], html[data-hand="full"]) .decision-step { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32' preserveAspectRatio='none'%3E%3Cpath d='M18 3.5c6.5.5 11 5.3 10.5 12.2S22.6 28.6 15.6 28.2 3.4 22.4 3.8 15.4 9.6 3.2 16.4 3.6c2.4.2 4.4 1.2 5.8 2.6' fill='none' stroke='%230f5f6b' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E"); color: var(--brand-strong); }
+:is(html[data-hand="medium"], html[data-hand="full"]) .doc, :is(html[data-hand="medium"], html[data-hand="full"]) .doc p, :is(html[data-hand="medium"], html[data-hand="full"]) .review-card blockquote, :is(html[data-hand="medium"], html[data-hand="full"]) .finding-quote, :is(html[data-hand="medium"], html[data-hand="full"]) .quote { font-family: "Source Serif 4 Variable", Georgia, serif; }
+:is(html[data-hand="medium"], html[data-hand="full"]) .doc p { font-size: 17px; line-height: 1.62; }
+:is(html[data-hand="medium"], html[data-hand="full"]) .nav-btn.on { background-color: transparent; border-color: transparent; color: var(--brand-strong); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='8' viewBox='0 0 120 8' preserveAspectRatio='none'%3E%3Cpath d='M2 5 C30 2 60 7 118 3' fill='none' stroke='%230f5f6b' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: center calc(100% - 4px); background-size: 70% 8px; }
+:is(html[data-hand="medium"], html[data-hand="full"]) .money-row, :is(html[data-hand="medium"], html[data-hand="full"]) .finding-list > li { border-top: 0; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='4' viewBox='0 0 300 4' preserveAspectRatio='none'%3E%3Cpath d='M1 2 C80 1 180 3 299 2' fill='none' stroke='%23b0c1c1' stroke-width='1.2' stroke-linecap='round' stroke-dasharray='4 5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-size: 100% 4px; background-position: top left; }
+:is(html[data-hand="medium"], html[data-hand="full"]) .sample-stamp { border-width: 3px; font-size: 14px; padding: 3px 12px 2px; }
+
+/* ---------- full ---------- */
+html[data-hand="full"] .decision-kicker, html[data-hand="full"] .sec-index::before, html[data-hand="full"] .upload-eyebrow { font-family: Caveat, cursive; font-weight: 700; font-size: 23px; color: var(--brand); }
+html[data-hand="full"] .sec-index ul { align-items: center; }
+html[data-hand="full"] .sec-index { display: flex; align-items: center; gap: 12px; }
+html[data-hand="full"]:lang(de) .sec-index::before { content: "springen zu:" / ""; flex: none; }
+html[data-hand="full"]:lang(en) .sec-index::before { content: "jump to:" / ""; flex: none; }
+html[data-hand="full"] .doc { padding-left: 46px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='400' viewBox='0 0 4 400' preserveAspectRatio='none'%3E%3Cpath d='M2 0 C3 100 1 200 2 300 S3 380 2 400' fill='none' stroke='%23e89a9a' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: repeat-y; background-position: 30px 0; background-size: 4px 400px; }
+html[data-hand="full"] .ask-card { border: 0; border-radius: 4px 9px 5px 8px; background: var(--brand-tint); transform: rotate(-0.6deg); box-shadow: 4px 5px 0 var(--line); }
+html[data-hand="full"] .ask-card .overview-card-title { font-family: Caveat, cursive; font-size: 30px; font-weight: 700; color: var(--brand-strong); background-image: none; }
+html[data-hand="full"]:lang(de) .overview-head h1::after { content: "erst lesen, dann unterschreiben" / ""; display: block; margin-top: 4px; font: 700 23px/1.1 Caveat, cursive; color: var(--brand); transform: rotate(-2deg); transform-origin: left; }
+html[data-hand="full"]:lang(en) .overview-head h1::after { content: "read first, then sign" / ""; display: block; margin-top: 4px; font: 700 23px/1.1 Caveat, cursive; color: var(--brand); transform: rotate(-2deg); transform-origin: left; }
+html[data-hand="full"] .finding[data-level="important"] .finding-meta::after { font: 700 19px/1 Caveat, cursive; color: var(--imp-fg); }
+html[data-hand="full"]:lang(de) .finding[data-level="important"] .finding-meta::after { content: "← muss man wissen" / ""; }
+html[data-hand="full"]:lang(en) .finding[data-level="important"] .finding-meta::after { content: "← must know" / ""; }
+html[data-hand="full"] .sig-line { margin-top: 34px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; }
+html[data-hand="full"] .sig-line > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+html[data-hand="full"] .sig-rule { display: block; height: 52px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='6' viewBox='0 0 300 6' preserveAspectRatio='none'%3E%3Cpath d='M1 3 C80 1.5 180 4.5 299 2.5' fill='none' stroke='%2312262b' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat left bottom / 100% 6px; }
+html[data-hand="full"] .sig-swash { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='56' viewBox='0 0 220 56' preserveAspectRatio='none'%3E%3Cpath d='M4 40 C14 18 24 8 30 14 S24 44 36 40 S54 14 62 22 S60 42 74 38 S96 18 104 26 S106 40 122 36 S150 24 166 30 C178 34 192 30 216 22' fill='none' stroke='%230f5f6b' stroke-width='2' stroke-linecap='round' stroke-dasharray='6 7'/%3E%3C/svg%3E") no-repeat 6px 0 / 220px 46px, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='6' viewBox='0 0 300 6' preserveAspectRatio='none'%3E%3Cpath d='M1 3 C80 1.5 180 4.5 299 2.5' fill='none' stroke='%2312262b' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat left bottom / 100% 6px; }
+html[data-hand="full"] .sig-label { font-size: 13px; color: var(--muted); }
+}
+
+/* The signature line only exists in the full variant's markup. */
+.sig-line { display: none; }
+@media screen { html[data-hand="full"] .sig-line { display: grid; } }
+@media screen and (max-width: 540px) {
+  html[data-hand="full"] .sig-line { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  html[data-hand="full"] .doc { padding-left: 34px; background-position: 20px 0; }
+}
+@media print { .sig-line { display: none !important; } }
