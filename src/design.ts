@@ -4,4 +4,4 @@
 //   design/handmade-full    -> "full"    + handwritten margin notes, signature line
 // The levels build on each other; the styles live in src/handmade.css.
 export type HandLevel = "subtle" | "medium" | "full";
-export const HAND: HandLevel = "subtle";
+export const HAND: HandLevel = "full";
