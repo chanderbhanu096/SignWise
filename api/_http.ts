@@ -32,17 +32,23 @@ const calls = new Map<string, number[]>();
  * The LAST entry, not the first. A reverse proxy appends the address it saw, so
  * everything before it is whatever the caller chose to send — reading the first
  * entry means a caller can rename itself on every request and never meet the limit
- * at all. The platform's own header wins where it is present, because the caller
- * cannot write that one either.
+ * at all.
+ *
+ * No other client-IP header is trusted by default. App Service passes headers it
+ * does not set (X-Azure-ClientIP is a Front Door header) straight through, so a
+ * caller could pick a fresh value per request and reset its own window. A
+ * deployment that really sits behind a proxy which overwrites such a header can
+ * name it in TRUSTED_CLIENT_IP_HEADER.
  */
-export function callerKey(req: any): string {
+export function callerKey(req: any, trustedHeader = process.env.TRUSTED_CLIENT_IP_HEADER): string {
   const header = (name: string) => {
     const value = req?.headers?.[name];
     return Array.isArray(value) ? value[value.length - 1] : value;
   };
   const forwarded = header("x-forwarded-for");
   const nearest = typeof forwarded === "string" ? forwarded.split(",").pop()?.trim() : undefined;
-  const source = header("x-azure-clientip") ?? header("x-client-ip") ?? nearest ?? req?.socket?.remoteAddress;
+  const trusted = trustedHeader ? header(trustedHeader.trim().toLowerCase()) : undefined;
+  const source = trusted ?? nearest ?? req?.socket?.remoteAddress;
   const address = String(source || "").trim();
   if (isIP(address)) return address;
   const host = address.match(/^\[([^\]]+)\]:\d+$/)?.[1] ?? address.replace(/:\d+$/, "");

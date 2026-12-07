@@ -92,6 +92,7 @@ interface Strings {
   overYear: string;
   oneTimeHeading: string;
   notMentioned: string;
+  absentAmounts: (labels: string) => string;
   possibleAddl: string;
   first12: string;
   firstMonthHigher: string;
@@ -159,6 +160,9 @@ interface Strings {
   lawEmptyTitle: string;
   lawEmptyBody: (n: number) => string;
   lawPanelLabel: string;
+  lawMatchedTitle: string;
+  lawMatchedSub: string;
+  lawMatchedBadge: string;
   pageTitle: string;
   figuresHeading: string;
   figuresNote: string;
@@ -291,6 +295,7 @@ const EN: Strings = {
   overYear: "Over one year",
   oneTimeHeading: "One-time, at the start",
   notMentioned: "Not mentioned in your contract",
+  absentAmounts: (labels) => `Not named in your contract: ${labels}.`,
   possibleAddl: "Possible additional costs",
   first12: "Your first 12 months",
   firstMonthHigher: "First month is higher because of the deposit",
@@ -354,6 +359,10 @@ const EN: Strings = {
   lawEmptyBody: (n) =>
     `This prototype supports ${n} comparisons for this contract type, but none was triggered by the recognised wording. Missing information or different phrasing can prevent a match. This is not confirmation that your contract meets these rules.`,
   lawPanelLabel: "Statutory benchmark",
+  lawMatchedTitle: "Compared, no deviation found",
+  lawMatchedSub:
+    "For these provisions SignWise could read your contract’s figure and found no gap to the general rule. That describes the comparison only. It does not confirm that the clause is valid.",
+  lawMatchedBadge: "No deviation found",
   pageTitle: "SignWise — Understand before you sign",
   figuresHeading: "Where these figures come from",
   figuresNote: "Traced against the wording of your own document.",
@@ -553,6 +562,7 @@ const DE: Strings = {
   overYear: "Über ein Jahr",
   oneTimeHeading: "Einmalig, zu Beginn",
   notMentioned: "Nicht im Vertrag erwähnt",
+  absentAmounts: (labels) => `Im Vertrag nicht genannt: ${labels}.`,
   possibleAddl: "Mögliche zusätzliche Kosten",
   first12: "Ihre ersten 12 Monate",
   firstMonthHigher: "Der erste Monat ist wegen der Kaution höher",
@@ -616,6 +626,10 @@ const DE: Strings = {
   lawEmptyBody: (n) =>
     `Dieser Prototyp unterstützt ${n} Vergleiche für diesen Vertragstyp. Der erkannte Wortlaut hat keinen davon ausgelöst. Fehlende Angaben oder andere Formulierungen können einen Abgleich verhindern. Das bestätigt nicht, dass Ihr Vertrag diesen Regeln entspricht.`,
   lawPanelLabel: "Gesetzlicher Maßstab",
+  lawMatchedTitle: "Abgeglichen, keine Abweichung gefunden",
+  lawMatchedSub:
+    "Bei diesen Regelungen konnte SignWise die Zahl aus Ihrem Vertrag lesen und keine Abweichung von der allgemeinen Regel finden. Das beschreibt nur den Abgleich. Es bestätigt nicht, dass die Klausel wirksam ist.",
+  lawMatchedBadge: "Keine Abweichung gefunden",
   pageTitle: "SignWise — Verstehen, bevor Sie unterschreiben",
   figuresHeading: "Woher diese Zahlen kommen",
   figuresNote: "Abgeglichen mit dem Wortlaut Ihres Dokuments.",

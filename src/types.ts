@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+// The page runs under a CSP without 'unsafe-eval'. Zod's optional JIT probes for
+// eval with a caught `new Function`, which the browser still reports as a CSP
+// violation on every load. Validation is identical without it.
+z.config({ jitless: true });
+
 // One schema. It validates the model's output on the server, the fixture in a
 // test, and gives the UI its types. Anything that fails this never reaches a screen.
 

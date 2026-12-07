@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { lawChecks, lawCheckScope } from "../src/lawcheck";
+import { lawChecks, lawCheckScope, lawMatches } from "../src/lawcheck";
 import { sampleAnalysis, employmentAnalysis } from "../src/sample";
 import type { Analysis } from "../src/types";
 
@@ -267,4 +267,44 @@ test("the demo tenancy and the demo employment contract are not flagged by the n
       assert.doesNotMatch(hit.contract, /unwirksam|nichtig|ungültig|void/i, `${hit.id} returned a verdict`);
     }
   }
+});
+
+// A demo contract that stays within the law used to show an empty section. Where
+// the contract's own figure can be read, the comparison is now shown either way.
+test("the prepared rental example shows its comparisons even without a deviation", () => {
+  for (const lang of ["de", "en"] as const) {
+    const scope = lawCheckScope(sampleAnalysis(lang));
+    assert.equal(scope.hits.length, 0);
+    assert.deepEqual(scope.matched.map((m) => m.id).sort(), ["betriebskosten-abrechnungsfrist", "kaution-hoehe", "kleinreparaturen-ohne-grenze"]);
+    const dep = scope.matched.find((m) => m.id === "kaution-hoehe")!;
+    assert.equal(dep.clauseId, "deposit");
+    assert.match(dep.contract, lang === "de" ? /3\.000 € bei 1\.240 € .*2,4-Fache/ : /€3,000 against €1,240 .*2\.4×/);
+  }
+});
+
+test("a matched comparison never says the clause is valid", () => {
+  for (const a of [sampleAnalysis("de"), sampleAnalysis("en"), employmentAnalysis("de"), employmentAnalysis("en")]) {
+    for (const m of lawMatches(a)) assert.doesNotMatch(m.contract, /wirksam|zulässig|rechtmäßig|valid|lawful|in Ordnung|fine|safe/i, m.id);
+  }
+});
+
+test("a rule that diverges is never also listed as matched", () => {
+  const a = rental({ rent: RENT, dep: "§ 5 Kaution. Der Mieter leistet eine Mietsicherheit in Höhe von 5.800,00 EUR.", dep2: "§ 6 Kaution. Die Mietsicherheit beträgt 2.000,00 EUR." });
+  const scope = lawCheckScope(a);
+  assert.ok(scope.hits.some((h) => h.id === "kaution-hoehe"));
+  assert.ok(!scope.matched.some((m) => m.id === "kaution-hoehe"));
+});
+
+test("leave is compared against the working week stated anywhere in the contract", () => {
+  const base = employmentAnalysis("de");
+  const withLeave = (days: number): Analysis => ({
+    ...base,
+    clauses: base.clauses.map((c) => (c.id === "vacation" ? { ...c, quote: `§ 7 Urlaub. Der Arbeitnehmer hat Anspruch auf ${days} Urlaubstage pro Kalenderjahr.` } : c)),
+  });
+  // The example's working week is Monday to Friday in § 6, so the floor is 20, not 24.
+  assert.ok(!lawChecks(withLeave(22)).some((h) => h.id === "mindesturlaub"), "22 days on a five-day week is above the floor");
+  assert.ok(lawChecks(withLeave(18)).some((h) => h.id === "mindesturlaub"));
+  const m = lawMatches(employmentAnalysis("de")).find((x) => x.id === "mindesturlaub");
+  assert.ok(m);
+  assert.match(m.contract, /28 Urlaubstage .*Fünf-Tage-Woche ist 20/);
 });

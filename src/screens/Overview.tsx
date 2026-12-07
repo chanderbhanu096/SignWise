@@ -170,6 +170,13 @@ export function Overview({
     </button>
   ) : null;
 
+  // A cost the contract does not name is useful to know ("is there a fee?"), but it
+  // is not an amount *in* the contract, so it sits under the list, not inside it.
+  const absentNote = (list: typeof items) => {
+    const absent = list.filter((it) => it.amount == null).map((it) => it.label);
+    return absent.length > 0 ? <p className="money-absent">{s.absentAmounts(absent.join(", "))}</p> : null;
+  };
+
   const itemRow = (label: string, amount: number | null, ref?: string, freq?: string, key?: string, clauseId?: string) => (
     <div className="money-row" key={key ?? label}>
       <span>
@@ -382,13 +389,15 @@ export function Overview({
                     {fin.payHeading}
                   </div>
                   {items
-                    .filter((it) => ["rent", "deposit", "fee", "other"].includes(it.kind ?? "other"))
+                    .filter((it) => ["rent", "deposit", "fee", "other"].includes(it.kind ?? "other") && it.amount != null)
                     .map((it, i) => itemRow(it.label, it.amount, it.ref, it.freq, "p" + i, it.clauseId))}
+                  {absentNote(items.filter((it) => ["rent", "deposit", "fee", "other"].includes(it.kind ?? "other")))}
                 </div>
               ) : (
                 <div className="card">
                   <div className="money-label">{fin.extrasHeading}</div>
-                  {items.map((it, i) => itemRow(it.label, it.amount, it.ref, it.freq, "it" + i, it.clauseId))}
+                  {items.filter((it) => it.amount != null).map((it, i) => itemRow(it.label, it.amount, it.ref, it.freq, "it" + i, it.clauseId))}
+                  {absentNote(items)}
                   {showTotal && (
                     <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid var(--line)" }}>
                       <div className="money-row">

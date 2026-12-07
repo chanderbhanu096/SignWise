@@ -1,4 +1,6 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+/* Inter is bundled with the app (@fontsource-variable/inter, imported in main.tsx).
+   Loading it from Google Fonts sent every visitor's IP address to Google, which
+   LG München I (3 O 17493/20) held to breach the GDPR without consent. */
 
 :root {
   --bg: #f5f7f6;
@@ -7,7 +9,7 @@
   --ink: #12262b;
   --ink-2: #2a3b3f;
   --muted: #405055;
-  --muted-2: #6c7d81;
+  --muted-2: #5a6b6f; /* ≥ 4.5:1 on white, --bg and the teal tints (was #6c7d81, 4.3:1) */
   --line: #dce4e3;
   --line-2: #b0c1c1;
 
@@ -31,7 +33,7 @@
      line length stays readable on ultra-wide screens. */
   --shell: min(1560px, 94vw);
 
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: var(--ink);
 }
 
@@ -256,7 +258,7 @@ section.screen.upload-screen::after {
 .motion-toggle { background: transparent; border: 0; color: var(--muted-2); font: inherit; font-size: 12px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 button:disabled { cursor: not-allowed; opacity: 0.55; }
 button:disabled:hover { transform: none; }
-.upload-handling p { overflow-wrap: anywhere; }
+.upload-handling p { overflow-wrap: break-word; hyphens: auto; }
 .upload-main-grid { position: relative; z-index: 1; margin-top: 40px; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr); grid-template-areas: "card benefits"; column-gap: clamp(28px, 4vw, 48px); row-gap: 28px; align-items: start; }
 .upload-benefits { grid-area: benefits; padding: 16px 18px; border-radius: 16px; border: 1px solid rgba(220,228,227,0.78); background: rgba(255,255,255,0.52); backdrop-filter: saturate(130%) blur(9px); -webkit-backdrop-filter: saturate(130%) blur(9px); }
 .upload-benefits-label { margin-bottom: 12px; color: var(--muted); font-size: 13px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
@@ -289,7 +291,7 @@ button:disabled:hover { transform: none; }
 .example-icon { width: 48px; height: 48px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; background: var(--brand-tint); color: var(--brand); }
 .example-button-copy { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .example-button-copy strong { font-size: 15px; }
-.example-button-copy small, .employment-example small { color: var(--muted); font-size: 12px; font-weight: 400; overflow-wrap: anywhere; }
+.example-button-copy small, .employment-example small { color: var(--muted); font-size: 12px; font-weight: 400; overflow-wrap: break-word; hyphens: auto; }
 .example-arrow { color: var(--brand); font-size: 20px; }
 .employment-example { width: 100%; min-height: 44px; margin-top: 4px; padding: 7px 4px; border: none; background: transparent; color: var(--brand-strong); display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; text-align: left; cursor: pointer; font-size: 13px; font-weight: 600; }
 .employment-example > span:last-child { margin-left: auto; font-size: 17px; }
@@ -416,7 +418,7 @@ button:disabled:hover { transform: none; }
   margin-top: 16px; padding: 22px 26px; border: 1px solid #b9dbdd; border-radius: var(--radius-lg);
   background: linear-gradient(135deg, #f7fcfc 0%, var(--brand-tint) 100%); }
 .pay-hero-main { min-width: 0; }
-.pay-amount { margin-top: 4px; font-size: clamp(38px, 4.6vw, 54px); font-weight: 700; letter-spacing: -1.6px; line-height: 1; overflow-wrap: anywhere; }
+.pay-amount { margin-top: 4px; font-size: clamp(38px, 4.6vw, 54px); font-weight: 700; letter-spacing: -1.6px; line-height: 1; overflow-wrap: break-word; hyphens: auto; }
 .pay-basis { margin-top: 8px; font-size: 13.5px; color: var(--muted); }
 .pay-aside { display: flex; flex-wrap: wrap; gap: 12px 30px; }
 .pay-stat { min-width: 0; font-size: 13px; color: var(--muted); }
@@ -630,7 +632,7 @@ button:disabled:hover { transform: none; }
 .review-card[data-level="check"] { border-left-color: var(--chk-fg); }
 .review-card[data-level="standard"] { border-left-color: var(--std-fg); }
 .clarification-card { border-left: 3px solid var(--brand); }
-.review-card h3, .clarification-card h3 { font-size: 16px; overflow-wrap: anywhere; }
+.review-card h3, .clarification-card h3 { font-size: 16px; overflow-wrap: break-word; hyphens: auto; }
 .review-card .sev { margin-bottom: 8px; }
 .review-card p, .clarification-card p { margin-top: 6px; color: var(--muted); font-size: 14px; }
 .review-card .review-reason { color: var(--ink-2); }
@@ -639,7 +641,7 @@ button:disabled:hover { transform: none; }
 .understanding-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 8px; margin-top: 16px; }
 .understanding-item { border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); overflow: hidden; }
 .understanding-item[open] { border-color: #b9dbdd; background: var(--surface); }
-.understanding-item summary { min-height: 54px; padding: 10px 14px; display: grid; grid-template-columns: 30px 1fr 24px; gap: 10px; align-items: center; cursor: pointer; font-weight: 600; list-style: none; overflow-wrap: anywhere; }
+.understanding-item summary { min-height: 54px; padding: 10px 14px; display: grid; grid-template-columns: 30px 1fr 24px; gap: 10px; align-items: center; cursor: pointer; font-weight: 600; list-style: none; overflow-wrap: break-word; hyphens: auto; }
 .understanding-item summary::-webkit-details-marker { display: none; }
 .understanding-item summary:hover { background: #f4fafa; }
 .question-number { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 8px; background: var(--brand-tint); color: var(--brand-strong); font-size: 13px; font-weight: 700; }
@@ -735,7 +737,7 @@ li.law-ref > .law-ref-label { display: inline-block; padding: 6px 2px; } /* plai
      One swipeable row instead; the nav keeps its accessible name without the label. */
   .nav { max-width: 100%; padding: 10px 12px 0; gap: 6px; }
   .nav-tabs { grid-template-columns: auto auto minmax(0, 1fr); gap: 4px; }
-  .nav-btn { overflow-wrap: anywhere; padding: 6px 4px; font-size: 12.5px; }
+  .nav-btn { overflow-wrap: break-word; hyphens: auto; padding: 6px 4px; font-size: 12.5px; }
   /* Phone: the label would cost a tab's worth of width. The + keeps its
      accessible name from the .sr-only span. */
   .nav-new { min-width: 44px; justify-content: center; padding: 0 6px; }
@@ -744,18 +746,18 @@ li.law-ref > .law-ref-label { display: inline-block; padding: 6px 2px; } /* plai
   /* Cards, rows and controls that were a few pixels over the edge */
   .card { padding: 18px; }
   .money-row { gap: 10px; }
-  .money-row > span { min-width: 0; overflow-wrap: anywhere; }
+  .money-row > span { min-width: 0; overflow-wrap: break-word; hyphens: auto; }
   .money-big { font-size: 34px; }
   /* At this width the aside still fits beside the amount, so the year figure and
      the "show clause" link ended up on one cramped line. Stack instead. */
   .pay-hero { flex-direction: column; align-items: stretch; padding: 18px; gap: 14px; }
   .pay-amount { font-size: 38px; }
   .pay-aside { gap: 12px 22px; padding-top: 12px; border-top: 1px solid rgba(15,95,107,0.18); }
-  .glance > div { min-width: 0; padding: 12px; overflow-wrap: anywhere; }
+  .glance > div { min-width: 0; padding: 12px; overflow-wrap: break-word; hyphens: auto; }
   .glance .money-source { max-width: 100%; text-align: left; }
   .seg { width: 100%; }
   .seg button { flex: 1 1 auto; min-width: 0; padding: 0 4px; font-size: 14px; }
-  .doc p, .doc-side { overflow-wrap: anywhere; }
+  .doc p, .doc-side { overflow-wrap: break-word; hyphens: auto; }
   .ask-row { flex-wrap: wrap; }
   .ask-row input { flex: 1 1 100%; min-width: 0; }
   .ask-row .btn { width: 100%; }
@@ -837,6 +839,14 @@ li.law-ref > .law-ref-label { display: inline-block; padding: 6px 2px; } /* plai
 .law-cite a { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; color: inherit; text-decoration: none; }
 .law-cite a:hover { text-decoration: underline; }
 .law-cite-cta { font-size: 12.5px; font-weight: 600; color: var(--brand); white-space: nowrap; }
+/* Compared without a gap: neutral, never green. "No deviation found" describes the
+   comparison; a green tick would read as "this clause is fine", which SignWise does not judge. */
+.law-matched { margin-top: 22px; }
+.law-matched h3 { font-size: 16px; color: var(--ink-2); }
+.law-matched > p { margin-top: 4px; max-width: 52em; color: var(--muted); font-size: 13.5px; }
+.law-card-matched { border-left-color: var(--line-2); }
+.law-matched-badge { display: inline-block; margin-left: 10px; padding: 2px 8px; border: 1px solid var(--std-bd); border-radius: 999px; background: var(--std-bg); color: var(--std-fg); font-size: 12px; font-weight: 600; vertical-align: middle; }
+.money-absent { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); color: var(--muted); font-size: 13px; }
 .law-row + .law-row { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
 .law-row p { font-size: 15px; color: var(--ink-2); }
 .law-row-contract p { font-weight: 600; color: var(--ink); }

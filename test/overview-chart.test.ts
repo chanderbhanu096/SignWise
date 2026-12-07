@@ -114,3 +114,16 @@ for (const lang of ["de", "en"] as Lang[]) {
     assert.ok(hero.includes(s.showClause), "and link to the clause the arithmetic came from");
   });
 }
+
+// "Weitere Beträge in diesem Vertrag" listed a fee the contract does not name,
+// with "Nicht im Vertrag erwähnt" in the amount column. The absence is still
+// worth saying, but below the list, not as one of its amounts.
+test("a cost the contract does not name is noted under the amounts, not listed as one", () => {
+  for (const lang of ["de", "en"] as const) {
+    const html = render(sampleAnalysis(lang));
+    const s = t(lang);
+    assert.ok(!html.includes(s.notMentioned), `${lang}: no "not mentioned" amount row`);
+    const fee = lang === "de" ? "Bearbeitungsgebühr" : "Administration fee";
+    assert.ok(html.includes(s.absentAmounts(fee)), `${lang}: absence still stated`);
+  }
+});

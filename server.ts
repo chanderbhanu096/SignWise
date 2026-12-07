@@ -11,12 +11,42 @@ import { MAX_BODY_BYTES } from "./api/_http";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.join(here, "dist");
 
+// Contracts are read on this page, so it should only ever run its own code, talk to
+// its own API and never sit inside someone else's frame. Inline style attributes
+// stay allowed because React components set a few of them; nothing else is inline.
+export const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "connect-src 'self'",
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
+export function securityHeaders(_req: express.Request, res: express.Response, next: express.NextFunction) {
+  res.setHeader("Content-Security-Policy", CONTENT_SECURITY_POLICY);
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
+  res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
+  // App Service terminates TLS and only serves HTTPS when "HTTPS Only" is on;
+  // the header is ignored on plain-HTTP localhost.
+  res.setHeader("Strict-Transport-Security", "max-age=31536000");
+  next();
+}
+
 export function createApp() {
   const app = express();
   app.disable("x-powered-by");
+  app.use(securityHeaders);
   app.use("/api", (_req, res, next) => {
     res.setHeader("Cache-Control", "no-store");
-    res.setHeader("X-Content-Type-Options", "nosniff");
     next();
   });
   app.use("/api", express.json({ limit: MAX_BODY_BYTES }));

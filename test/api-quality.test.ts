@@ -235,7 +235,17 @@ test("a caller cannot spend the whole model budget in a loop", async () => {
   assert.equal(callerKey({ headers: { "x-forwarded-for": "1.2.3.4, 198.51.100.4:51234" }, socket: {} }), "198.51.100.4");
   assert.equal(callerKey({ headers: {}, socket: { remoteAddress: "198.51.100.9" } }), "198.51.100.9");
   assert.equal(callerKey({ headers: {}, socket: { remoteAddress: "2001:db8::1234" } }), "2001:db8::1234");
-  assert.equal(callerKey({ headers: { "x-azure-clientip": "198.51.100.7", "x-forwarded-for": "1.2.3.4" }, socket: {} }), "198.51.100.7");
+  // A header the platform does not set is just caller input: it must not name the caller.
+  assert.equal(callerKey({ headers: { "x-azure-clientip": "198.51.100.7", "x-forwarded-for": "1.2.3.4" }, socket: {} }, undefined), "1.2.3.4");
+  assert.equal(callerKey({ headers: { "x-client-ip": "198.51.100.7", "x-forwarded-for": "1.2.3.4" }, socket: {} }, undefined), "1.2.3.4");
+  // Behind a proxy that overwrites it, an operator can opt in to that header.
+  assert.equal(callerKey({ headers: { "x-azure-clientip": "198.51.100.7", "x-forwarded-for": "1.2.3.4" }, socket: {} }, "X-Azure-ClientIP"), "198.51.100.7");
+
+  // Rotating a forged client-IP header does not buy a fresh budget.
+  resetRateLimitForTest();
+  const forged = (n: number) => ({ headers: { "x-azure-clientip": `9.9.9.${n}`, "x-forwarded-for": "198.51.100.6:443" }, socket: {} });
+  for (let i = 0; i < 20; i++) rateLimit(forged(i));
+  assert.throws(() => rateLimit(forged(99)), (e: any) => e.code === "too_many_requests");
 
   // And a spoofed prefix does not buy a fresh budget.
   resetRateLimitForTest();

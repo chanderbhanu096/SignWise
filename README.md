@@ -14,7 +14,7 @@
   </p>
 
   <p>
-    <a href="https://signwise-hero-7c21.azurewebsites.net">
+    <a href="https://signwise-contract-review.azurewebsites.net">
       <img src="https://img.shields.io/badge/Live%20Demo-Visit%20SignWise-4F46E5.svg" alt="Live Demo">
     </a>
     <a href="https://www.typescriptlang.org/">
@@ -35,7 +35,7 @@ SignWise helps you understand a German or English contract before signing.
 Upload a document, explore its costs, deadlines and obligations, and open the
 quoted passage behind a finding.
 
-**[Try the live demo](https://signwise-hero-7c21.azurewebsites.net/)** — rental and
+**[Try the live demo](https://signwise-contract-review.azurewebsites.net/)** — rental and
 employment examples open instantly. Their explanations are prepared in advance;
 opening an example does not run a new AI analysis.
 
@@ -191,14 +191,21 @@ example journey lighter.
 SignWise runs as one Node process: Express serves the built React app and the three
 API endpoints.
 
-1. Create a Linux Web App using Node.js 22.
-2. Set the startup command to `npm start`.
-3. Add the Foundry variables in the Web App settings and enable its managed
-   identity, or add the direct Azure OpenAI variables.
-4. Deploy the repository with build-on-deploy enabled.
+`npm run build` type-checks, builds the React app into `dist/`, and bundles the
+server with all its dependencies into a single `server.cjs`. That package needs no
+`node_modules` on the server.
 
-For zip deployments, use `--clean true` so files removed from the repository do not
-remain on the server.
+1. Create a Linux Web App using Node.js 22 and turn on **HTTPS Only**.
+2. Run `npm run build`, then deploy `dist/`, `server.cjs` and `package.json`
+   (OneDeploy/zip deploy with `--clean true`, remote build off).
+3. Set the startup command to `node server.cjs`. Test the same package locally
+   first with `npm run start:bundle`.
+4. Add the Foundry variables in the Web App settings and enable its managed
+   identity, or add the direct Azure OpenAI variables.
+
+The server sends a strict Content-Security-Policy and related security headers on
+every response. Fonts are bundled with the app; the page loads nothing from third
+parties.
 
 ### Before accepting customer contracts
 

@@ -14,3 +14,6 @@ public/__qa_test.pdf
 
 # duet run logs and reports (local tooling)
 .duet/
+
+# Bundled production server (npm run build:server)
+server.cjs

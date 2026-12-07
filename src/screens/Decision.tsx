@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import type { Analysis } from "../types";
 import { t } from "../i18n";
 import { getDecisionSummary } from "../decision";
-import { lawCheckScope } from "../lawcheck";
+import { lawCheckScope, type LawHit } from "../lawcheck";
 import { getOfficialLawUrl } from "../contract";
 import { Severity } from "../components/Severity";
 
@@ -48,6 +48,33 @@ export function Decision({
   // open, so the numbers are computed rather than written down.
   const hasClarify = brief.clarificationQuestions.length > 0;
   const law = lawCheckScope(analysis);
+  const lawCard = (hit: LawHit, matched: boolean) => {
+    const url = getOfficialLawUrl(hit.law, hit.section);
+    return (
+      <li className={"law-card" + (matched ? " law-card-matched" : "")} key={hit.id}>
+        <div className="law-cite">
+          {url ? (
+            <a href={url} target="_blank" rel="noopener noreferrer">
+              {hit.cite}
+              <span className="law-cite-cta">{s.viewOfficialLaw}</span>
+            </a>
+          ) : (
+            hit.cite
+          )}
+          {matched && <span className="law-matched-badge">{s.lawMatchedBadge}</span>}
+        </div>
+        <div className="law-row">
+          <div className="law-col-label">{s.lawRuleLabel}</div>
+          <p>{hit.rule}</p>
+        </div>
+        <div className="law-row law-row-contract">
+          <div className="law-col-label">{s.lawContractLabel}</div>
+          <p>{hit.contract}</p>
+        </div>
+        {clauseAction(hit.clauseId)}
+      </li>
+    );
+  };
   let n = 0;
   const step = {
     agree: ++n,
@@ -204,36 +231,23 @@ export function Decision({
             </div>
           </div>
 
-          {law.hits.length > 0 ? (
+          {law.hits.length > 0 && (
             <ul className="law-list">
-              {law.hits.map((hit) => {
-                const url = getOfficialLawUrl(hit.law, hit.section);
-                return (
-                  <li className="law-card" key={hit.id}>
-                    <div className="law-cite">
-                      {url ? (
-                        <a href={url} target="_blank" rel="noopener noreferrer">
-                          {hit.cite}
-                          <span className="law-cite-cta">{s.viewOfficialLaw}</span>
-                        </a>
-                      ) : (
-                        hit.cite
-                      )}
-                    </div>
-                    <div className="law-row">
-                      <div className="law-col-label">{s.lawRuleLabel}</div>
-                      <p>{hit.rule}</p>
-                    </div>
-                    <div className="law-row law-row-contract">
-                      <div className="law-col-label">{s.lawContractLabel}</div>
-                      <p>{hit.contract}</p>
-                    </div>
-                    {clauseAction(hit.clauseId)}
-                  </li>
-                );
-              })}
+              {law.hits.map((hit) => lawCard(hit, false))}
             </ul>
-          ) : (
+          )}
+
+          {law.matched.length > 0 && (
+            <div className="law-matched">
+              <h3>{s.lawMatchedTitle}</h3>
+              <p>{s.lawMatchedSub}</p>
+              <ul className="law-list">
+                {law.matched.map((hit) => lawCard(hit, true))}
+              </ul>
+            </div>
+          )}
+
+          {law.hits.length === 0 && law.matched.length === 0 && (
             <div className="brief-empty compact">
               <span className="state-badge" style={{ color: "var(--muted)", background: "var(--surface-2)", border: "1px solid var(--line)" }}>
                 <span aria-hidden="true">ⓘ</span> {s.lawEmptyTitle}
