@@ -2,7 +2,6 @@ import { useRef, useState } from "react";
 import type { Lang } from "../types";
 import { t } from "../i18n";
 import { validateContractFile, type UploadValidationError } from "../upload";
-import { Slogan } from "../components/Slogan";
 
 export function Upload({
   lang,
@@ -24,7 +23,6 @@ export function Upload({
   const s = t(lang);
   const [over, setOver] = useState(false);
   const [localErr, setLocalErr] = useState<UploadValidationError | null>(null);
-  const [animationPaused, setAnimationPaused] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const take = (file: File | undefined) => {
@@ -52,22 +50,17 @@ export function Upload({
 
   return (
     <section className="screen shell upload-screen" aria-labelledby="hero-h">
-      {/* Full-width band across the top: the slogan types in the centre, above the
-          upload card rather than beside it. */}
+      {/* A plain, still headline. The typed-out rotating slogan with its blinking
+          cursor (and the button needed to pause it) read as a template and pushed
+          the upload box below the first screen on a phone. */}
       <div className="upload-intro">
-        <span className="upload-eyebrow">{s.uploadEyebrow}</span>
-        {/* key={lang} remounts the slogan so none from the old language lingers;
-            s.hero is the stable headline a screen reader gets. */}
         <h1 className="upload-hero" id="hero-h">
-          <Slogan key={lang} slogans={s.slogans} label={s.hero} paused={animationPaused} />
+          {lang === "de" ? "Erst verstehen, dann unterschreiben." : "Know what you sign."}
         </h1>
         <p className="upload-hero-sub">{s.heroSub}</p>
         <div className="upload-shortcuts">
           <button type="button" className="link-btn" onClick={onExample} disabled={loadingExample}>
             {lang === "de" ? "Erst das Mietvertrags-Beispiel ansehen →" : "Try the rental example first →"}
-          </button>
-          <button type="button" className="motion-toggle" aria-pressed={animationPaused} onClick={() => setAnimationPaused((v) => !v)}>
-            {animationPaused ? (lang === "de" ? "Animation fortsetzen" : "Resume animation") : (lang === "de" ? "Animation pausieren" : "Pause animation")}
           </button>
         </div>
       </div>

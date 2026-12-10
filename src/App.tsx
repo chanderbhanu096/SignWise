@@ -99,10 +99,12 @@ const NAV_ICON: Record<DocScreen, JSX.Element> = {
     </svg>
   ),
   original: <span className="nav-para">§</span>,
+  // A pen over a signature line: "before you sign", not a chart.
   decision: (
-    <svg width="24" height="22" viewBox="0 0 24 22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-      <path d="M2 15c3-1 4-8 6.5-8S8 15 11 15s3-5 5.5-5 1.5 3 5 2.5" />
-      <path d="M2 20.5c6-.6 13-.5 20 0" />
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M15.5 4.2l4.3 4.3L9.6 18.7l-5.1 1 1-5.1z" />
+      <path d="M13.4 6.3l4.3 4.3" />
+      <path d="M13 21.2c2.6-.5 5.3-.5 8 0" />
     </svg>
   ),
 };

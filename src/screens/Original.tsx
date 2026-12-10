@@ -123,7 +123,12 @@ export function Original({
                     )}
                   </span>
                 )}
-                <p style={{ margin: first ? "6px 0 0" : 0 }}>{block.text}</p>
+                {/* The text sits in its own span so a highlighter mark can wrap the
+                    words line by line without pulling the section label onto
+                    the same line. */}
+                <p style={{ margin: first ? "6px 0 0" : 0 }}>
+                  <span className="clause-text">{block.text}</span>
+                </p>
               </div>
             );
           })}
