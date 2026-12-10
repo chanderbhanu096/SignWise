@@ -88,9 +88,18 @@ function normalise(
   };
   // Equal amounts in different clauses are different commitments: a deposit can
   // equal the rent. Invalid model links must not suppress a valid fallback either.
-  const modelValues = new Set(brief.commitments.filter((item) => clauses.has(item.clauseId)).map(shownValue).filter(Boolean));
+  // The title key below keeps the model's card and drops the derived one with the
+  // same title on the same clause. If the model left the figure out ("Kündigungsfrist"
+  // with no value), that drop also lost the "3 Monate" the derived card had — so the
+  // model's sentence keeps its place and borrows the derived figure.
+  const cardKey = (item: { clauseId: string; title: string }) => `${item.clauseId}:${item.title}`.trim().toLowerCase();
+  const derivedFigure = new Map(fallback.commitments.filter((item) => item.value).map((item) => [cardKey(item), item.value]));
+  const modelCards = brief.commitments.map((item) =>
+    item.value || !derivedFigure.has(cardKey(item)) ? item : { ...item, value: derivedFigure.get(cardKey(item)) },
+  );
+  const modelValues = new Set(modelCards.filter((item) => clauses.has(item.clauseId)).map(shownValue).filter(Boolean));
   const commitments = uniqueBy(
-    [...brief.commitments, ...fallback.commitments.filter((item) => !modelValues.has(shownValue(item)))].filter((item) =>
+    [...modelCards, ...fallback.commitments.filter((item) => !modelValues.has(shownValue(item)))].filter((item) =>
       clauses.has(item.clauseId),
     ),
     // Keep distinct concepts that legitimately share a clause (an indefinite

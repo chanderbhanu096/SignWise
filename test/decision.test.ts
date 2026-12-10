@@ -251,3 +251,22 @@ test("an invalid model source does not suppress the sourced fallback amount", ()
   };
   assert.ok(getDecisionSummary(analysis).commitments.some((item) => item.value === "€1,240" && item.clauseId === analysis.money.monthlyClauseId));
 });
+
+test("a model card without a figure borrows the figure of the derived card it replaces", () => {
+  // Live run on signwise-design-a: the model wrote a "Kündigungsfrist" card with no
+  // value, and the title de-duplication dropped the derived card that carried
+  // "3 Monate" — so "Before you sign" showed the notice period without its length
+  // while the overview showed "3 Monate" for the same clause.
+  const rental = sampleAnalysis("de");
+  const derived = getDecisionSummary({ ...rental, decisionSummary: undefined } as Analysis);
+  const notice = derived.commitments.find((c) => c.title === "Kündigungsfrist");
+  assert.ok(notice?.value, "fixture derives a notice period with a figure");
+  const modelCard = { title: "Kündigungsfrist", explanation: "Sie können mit Frist kündigen.", clauseId: notice.clauseId };
+  const b = getDecisionSummary({
+    ...rental,
+    decisionSummary: { ...rental.decisionSummary!, commitments: [...rental.decisionSummary!.commitments.filter((c) => c.title !== "Kündigungsfrist"), modelCard] },
+  });
+  const shown = b.commitments.find((c) => c.title === "Kündigungsfrist");
+  assert.equal(shown?.value, notice.value, "figure carried over");
+  assert.equal(shown?.explanation, modelCard.explanation, "the model's own sentence is kept");
+});
