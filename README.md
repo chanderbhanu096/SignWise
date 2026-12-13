@@ -14,7 +14,7 @@
   </p>
 
   <p>
-    <a href="https://signwise-hero-7c21.azurewebsites.net">
+    <a href="https://signwise-design-a.azurewebsites.net">
       <img src="https://img.shields.io/badge/Live%20Demo-Visit%20SignWise-4F46E5.svg" alt="Live Demo">
     </a>
     <a href="https://www.typescriptlang.org/">
@@ -35,8 +35,9 @@ SignWise turns a German or English contract into a clear, traceable explanation.
 Upload a document, see the costs, deadlines and obligations that matter, and open
 the exact clause behind every finding.
 
-**[Try the live demo](https://signwise-hero-7c21.azurewebsites.net/)** — no upload
-is required; rental and employment examples are included.
+**[Try the live demo](https://signwise-design-a.azurewebsites.net/)** — upload your
+own contract, or open the built-in rental and employment examples. It runs on free
+hosting, so the first visit after a quiet spell can take about 20 seconds.
 Or scroll down for screenshots.
 
 ## What SignWise gives you
