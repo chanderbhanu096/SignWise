@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chartPlan, CHART_MONTHS } from "../src/chart";
+import { chartPlan, CHART_MONTHS, contractStart, dueMonth } from "../src/chart";
 
 const item = (over: Record<string, unknown> = {}) =>
   ({ label: "x", amount: 3000, clauseId: "§ 1", ...over }) as never;
@@ -78,4 +78,29 @@ test("a split deposit plots only the stated installment amounts", () => {
   const conflicting = chartPlan([item({ kind: "deposit", amount: 4000, timingMonth: 0, installments })], false);
   assert.deepEqual(conflicting.bump, Array(CHART_MONTHS).fill(0));
   assert.equal(conflicting.unplaced.length, 1);
+});
+
+test("the start month is read from every way the page writes a start date", () => {
+  const start = (value: string, key = "Beginn") => contractStart([{ key, value }])?.toISOString().slice(0, 7);
+  for (const value of ["01.11.2026", "1. November 2026", "1 Nov 2026", "November 1, 2026", "2026-11-01"]) {
+    assert.equal(start(value), "2026-11", value);
+  }
+  assert.equal(start("01/11/2026"), undefined, "day or month first is not knowable");
+  assert.equal(start("nach Vereinbarung"), undefined);
+  assert.equal(start("01.11.2026", "Kündigungsfrist"), undefined);
+  assert.equal(contractStart([{ key: "Beginn", value: "01.11.2026" }, { key: "Start", value: "01.12.2026" }]), null);
+});
+
+test("a month the clause names beats the model's count, and needs a start date", () => {
+  const nov = new Date(Date.UTC(2026, 10, 1));
+  const due = (quote: string, start: Date | null = nov) => dueMonth(item({ kind: "bonus", timingMonth: 8 }), quote, start);
+  assert.equal(due("Urlaubsgeld wird jährlich im Juni gezahlt."), 7);
+  assert.equal(due("Die Zahlung erfolgt mit dem Novembergehalt."), 0);
+  assert.equal(due("The bonus is paid in May."), 6);
+  assert.equal(due("Urlaubsgeld wird jährlich im Juni gezahlt.", null), null);
+  // Nothing usable in the wording: the model's month stands.
+  assert.equal(due("The employer may pay a bonus."), 8);
+  assert.equal(due("Rückzahlung bei Austritt bis zum 31. März."), 8);
+  assert.equal(due("Je zur Hälfte im Juni und im November."), 8);
+  assert.equal(dueMonth(item({ timingMonth: null }), "im Juni", nov), null);
 });

@@ -8,7 +8,7 @@ import { lawChecks } from "../lawcheck";
 import type { LawHit } from "../lawcheck";
 import { getContractCategory, getFinancialCopy, getContractSuggestions, getMoneyState } from "../contract";
 import { derivedPayFor } from "../pay";
-import { chartPlan } from "../chart";
+import { chartPlan, contractStart, dueMonth } from "../chart";
 import { Severity, MARK } from "../components/Severity";
 import { SectionIndex } from "../components/SectionIndex";
 import { Section } from "../components/Section";
@@ -85,14 +85,21 @@ export function Overview({
   // Twelve identical bars are a picture of nothing. What makes a year of this
   // contract worth drawing is the month that differs — the deposit, the bonus,
   // the holiday payment — so a one-time amount is drawn on top of the month it
-  // falls in. Month numbers, never calendar months: the response does not anchor
-  // payment timing to a start date, and "Oct, Nov, Dec" would be an invention.
-  const months = Array.from({ length: 12 }, (_, i) => `${analysis.lang === "de" ? "Monat" : "Month"} ${i + 1}`);
+  // falls in. The months carry their calendar names when the contract's start date
+  // is known; without one, "Nov, Dec, Jan" would be an invention, so they are counted.
+  const start = contractStart(analysis.glance);
+  const monthName = (i: number, format: Intl.DateTimeFormatOptions) =>
+    start && new Intl.DateTimeFormat(locale, { ...format, timeZone: "UTC" })
+      .format(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + i, 1));
+  const months = Array.from({ length: 12 }, (_, i) =>
+    monthName(i, { month: "long", year: "numeric" }) ?? `${analysis.lang === "de" ? "Monat" : "Month"} ${i + 1}`);
+  const monthAxis = start ? [0, 11].map((i) => monthName(i, { month: "short", year: "numeric" })).join(" – ") : s.chartMonthAxis;
   // Which bar a one-off lands on is a claim about the reader's money, so it is
   // decided in one tested place rather than inline here. A payment the contract
   // never timed is not drawn at all: the old code put it on month one and then
   // captioned it as a deposit, which was two inventions in one sentence.
-  const { bump, note: bumpNote, unplaced } = chartPlan(items, income);
+  const { bump, note: bumpNote, unplaced } = chartPlan(items, income,
+    (it) => dueMonth(it, it.clauseId ? byId(it.clauseId)?.quote : undefined, start));
   const bars = months.map((label, i) => ({ label, base: monthly, extra: bump[i], value: monthly + bump[i] }));
   const maxBar = Math.max(...bars.map((b) => b.value), 1);
   // A deposit can be several times the rent. Drawn to a literal scale it flattens
@@ -459,10 +466,10 @@ export function Overview({
               </div>
               {chartNote && <p className="chart-note">{chartNote}</p>}
               <div className="chart" role="img"
-                aria-label={`${s.chartMonthAxis}. ${chartValues}. ${s.chartYearTotal(fmt(yearTotal))}. ${chartNote} ${unplacedNote}`.trim()}
+                aria-label={`${monthAxis}. ${chartValues}. ${s.chartYearTotal(fmt(yearTotal))}. ${chartNote} ${unplacedNote}`.trim()}
               >
                 <div className="chart-axis" aria-hidden="true">
-                  <span>{s.chartMonthAxis}</span>
+                  <span>{monthAxis}</span>
                   <span>{s.chartAmountAxis(cur)}</span>
                 </div>
                 <div className="chart-plot" aria-hidden="true">
@@ -471,7 +478,7 @@ export function Overview({
                     return (
                       <div className={"bar-col" + (b.extra > 0 ? " tall" : "")} key={b.label}
                         style={{ "--bar-size": `${size}%`, "--extra-size": `${size > 0 ? (size - barPct(b.base)) / size * 100 : 0}%` } as CSSProperties}>
-                        <span className="bar-m">{i + 1}</span>
+                        <span className="bar-m">{monthName(i, { month: "short" }) ?? i + 1}</span>
                         <div className="bar-track">
                           <div className="bar">{b.extra > 0 && <div className="bar-extra" />}</div>
                         </div>

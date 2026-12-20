@@ -29,6 +29,7 @@ function render(analysis: Analysis) {
 }
 
 const barAmounts = (html: string) => [...html.matchAll(/class="bar-amt">([^<]+)/g)].map((m) => m[1]);
+const barMonths = (html: string) => [...html.matchAll(/class="bar-m">([^<]+)/g)].map((m) => m[1]);
 const chartNotes = (html: string) => [...html.matchAll(/class="chart-note">([^<]+)/g)].map((m) => m[1]);
 const ariaLabel = (html: string) => html.match(/class="chart"[^>]*aria-label="([^"]+)"/)?.[1] ?? "";
 /** Just the pay hero, so a link somewhere else on the page cannot stand in for its own. */
@@ -53,7 +54,9 @@ function hourlyAnalysis(lang: Lang): Analysis {
 
 for (const lang of ["de", "en"] as Lang[]) {
   const s = t(lang);
-  const month = (n: number) => `${lang === "de" ? "Monat" : "Month"} ${n}`;
+  // The example tenancy starts on 1 October 2026, so its first month is October.
+  const month = (n: number) => new Intl.DateTimeFormat(lang === "de" ? "de-DE" : "en-GB", { month: "long", year: "numeric", timeZone: "UTC" })
+    .format(Date.UTC(2026, 8 + n, 1));
 
   test(`[${lang}] the shipped example is unchanged: the deposit lands in its stated month`, () => {
     const html = render(sampleAnalysis(lang));
@@ -98,7 +101,17 @@ for (const lang of ["de", "en"] as Lang[]) {
     const html = render(sampleAnalysis(lang));
     assert.ok(html.includes(s.chartScaleNote), "a compressed chart must disclose it");
     assert.ok(payHero(html).includes(s.showClause), "the headline figure must keep a way back to its clause");
-    assert.ok(html.includes(month(1)) && html.includes(month(12)), "labels stay contract months");
+    assert.ok(html.includes(`<span>${lang === "de" ? "Okt. 2026 – Sept. 2027" : "Oct 2026 – Sept 2027"}</span>`), "the axis names the twelve months it covers");
+    assert.deepEqual(barMonths(html).slice(0, 4), lang === "de" ? ["Okt", "Nov", "Dez", "Jan"] : ["Oct", "Nov", "Dec", "Jan"]);
+  });
+
+  test(`[${lang}] without a start date the months are counted, and the axis says what 1 means`, () => {
+    const a = sampleAnalysis(lang);
+    a.glance = a.glance.filter((g) => !/beginn|start/i.test(g.key));
+    const html = render(a);
+    assert.deepEqual(barMonths(html), Array.from({ length: 12 }, (_, i) => String(i + 1)));
+    assert.ok(html.includes(`<span>${s.chartMonthAxis}</span>`));
+    assert.ok(chartNotes(html).includes(s.depositBumpIn(lang === "de" ? "Monat 1" : "Month 1")));
   });
 }
 
@@ -135,8 +148,12 @@ test("the holiday-pay bar stands in the month the contract's own wording gives",
   assert.ok(startMonth, "start date found in the contract text");
   assert.match(text, /jährlich im Juni/);
   const june = (6 - startMonth + 12) % 12;
-  for (const lang of ["de", "en"] as Lang[]) {
-    const amounts = barAmounts(render(employmentAnalysis(lang)));
+  for (const lang of ["de", "en"] as Lang[]) for (const modelSays of [june, 8]) {
+    const a = employmentAnalysis(lang);
+    a.money.oneTime[0].timingMonth = modelSays; // 8 is the miscount this chart once shipped
+    const html = render(a);
+    const amounts = barAmounts(html);
+    assert.equal(barMonths(html)[june], "Jun");
     assert.equal(amounts.length, 12);
     assert.deepEqual(amounts.flatMap((v, i) => (v === amounts[june] ? [i] : [])), [june], lang);
     assert.match(amounts[june], /^4[.,]640$/, lang);

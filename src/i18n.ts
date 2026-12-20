@@ -224,7 +224,7 @@ const EN: Strings = {
   exampleLoading: "Loading the example contract…",
   exampleLoadFailed: "The example contract could not be loaded. Please try again.",
   askThinking: "Reading your contract for an answer…",
-  chartMonthAxis: "Contract month",
+  chartMonthAxis: "Contract month (1 = first month)",
   chartAmountAxis: (currency) => `Amount (${currency})`,
   chartScaleNote: "The bars use a compressed scale. The numbers show the exact amounts.",
   chartProjectionNote:
@@ -493,7 +493,7 @@ const DE: Strings = {
   exampleLoading: "Beispielvertrag wird geladen…",
   exampleLoadFailed: "Der Beispielvertrag konnte nicht geladen werden. Bitte versuchen Sie es erneut.",
   askThinking: "Der Vertrag wird nach einer Antwort durchsucht…",
-  chartMonthAxis: "Vertragsmonat",
+  chartMonthAxis: "Vertragsmonat (1 = erster Monat)",
   chartAmountAxis: (currency) => `Betrag (${currency})`,
   chartScaleNote: "Die Balken sind verkürzt dargestellt. Die Zahlen geben die genauen Beträge an.",
   chartProjectionNote:
