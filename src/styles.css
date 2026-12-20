@@ -436,24 +436,30 @@ button:disabled:hover { transform: none; }
 .chart-axis { display: contents; color: var(--muted); font-size: 12px; font-weight: 600; }
 .chart-axis span:first-child { grid-row: 3; text-align: center; margin-top: 4px; }
 .chart-axis span:last-child { grid-row: 1; }
-.chart-plot { grid-row: 2; display: grid; grid-template-columns: repeat(12, minmax(max-content, 1fr)); gap: 8px; height: 156px; margin-top: 8px; overflow-x: auto; }
-.bar-col { display: grid; grid-template-areas: "amount" "track" "month"; grid-template-rows: auto minmax(0, 1fr) auto; gap: 6px; justify-items: center; }
-.bar-amt { grid-area: amount; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+/* No gap between the columns, so the tracks' borders join into one baseline. */
+.chart-plot { grid-row: 2; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); height: 240px; margin-top: 8px; }
+/* The top padding is headroom for the amount on the tallest bar. */
+.bar-col { position: relative; display: grid; grid-template-areas: "track" "month"; grid-template-rows: minmax(0, 1fr) auto; gap: 6px; justify-items: center; padding-top: 24px; }
+/* Positioned against the track, so each amount sits on its own bar. */
+.bar-amt { grid-area: track; position: absolute; left: 0; right: 0; bottom: calc(var(--bar-size) + 5px); text-align: center; font-size: 13px; line-height: 1.2; color: var(--ink-2); white-space: nowrap; }
 .bar-m { grid-area: month; font-size: 12px; color: var(--muted); }
-.bar-track { grid-area: track; width: 100%; display: flex; align-items: flex-end; border-bottom: 1px solid var(--line); }
-.bar { display: flex; width: 100%; height: var(--bar-size); border-radius: 4px 4px 0 0; background: #a9d3d6; overflow: hidden; }
+.bar-track { grid-area: track; width: 100%; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--line-2); }
+/* Capped: on a wide card a full-width bar is a slab, wider than it is tall. */
+.bar { display: flex; width: min(60%, 44px); height: var(--bar-size); border-radius: 4px 4px 0 0; background: #a9d3d6; overflow: hidden; }
 .bar-extra { width: 100%; height: var(--extra-size); background: var(--brand); }
 .bar-col.tall .bar-amt { font-weight: 700; color: var(--brand-strong); }
 
-@container payments (max-width: 46rem) {
+/* 52rem: below it a twelfth of the card is too narrow for an amount like 12.345,67. */
+@container payments (max-width: 52rem) {
   .overview-head.chart-head { gap: 4px 14px; }
   .chart-axis { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
   .chart-axis span:first-child { margin: 0; }
   .chart-plot { grid-template-columns: auto minmax(0, 1fr) max-content; align-items: center; gap: 4px 12px; height: auto; overflow: visible; border-top: 1px solid var(--line); padding-top: 6px; }
   .bar-col { display: contents; }
   .bar-m, .bar-amt, .bar-track { grid-area: auto; }
+  .bar-amt { position: static; font-size: 12px; }
   .bar-m, .bar-amt { text-align: right; line-height: 1.55; }
-  .bar-track { height: 9px; border: 0; background: var(--surface-2); }
+  .bar-track { height: 9px; justify-content: flex-start; border: 0; background: var(--surface-2); }
   .bar { width: var(--bar-size); height: 100%; justify-content: flex-end; border-radius: 0 3px 3px 0; }
   .bar-extra { width: var(--extra-size); height: 100%; }
 }
