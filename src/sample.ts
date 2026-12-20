@@ -1128,7 +1128,7 @@ export function employmentAnalysis(lang: Lang): Analysis {
           amount: 1200,
           clauseId: "holiday",
           freq: "annual",
-          timingMonth: 8, // paid in June; month index 8 in the Oct-anchored 12-month axis
+          timingMonth: 7, // § 5 says June, § 1 starts on 1 November: the eighth contract month
           kind: "holiday_pay",
           ref: lang === "de" ? "§ 5 · Seite 1" : "§ 5 · page 1",
         },

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Overview } from "../src/screens/Overview";
-import { sampleAnalysis } from "../src/sample";
+import { EMPLOYMENT_DOC_TEXT, employmentAnalysis, sampleAnalysis } from "../src/sample";
 import { t } from "../src/i18n";
 import type { Analysis, Lang } from "../src/types";
 
@@ -125,5 +125,20 @@ test("a cost the contract does not name is noted under the amounts, not listed a
     assert.ok(!html.includes(s.notMentioned), `${lang}: no "not mentioned" amount row`);
     const fee = lang === "de" ? "Bearbeitungsgebühr" : "Administration fee";
     assert.ok(html.includes(s.absentAmounts(fee)), `${lang}: absence still stated`);
+  }
+});
+
+test("the holiday-pay bar stands in the month the contract's own wording gives", () => {
+  // Worked out from the text, so moving the start date without moving the bar fails here.
+  const text = [EMPLOYMENT_DOC_TEXT].flat().join(" ");
+  const startMonth = Number(text.match(/beginnt am \d{2}\.(\d{2})\.\d{4}/)?.[1]);
+  assert.ok(startMonth, "start date found in the contract text");
+  assert.match(text, /jährlich im Juni/);
+  const june = (6 - startMonth + 12) % 12;
+  for (const lang of ["de", "en"] as Lang[]) {
+    const amounts = barAmounts(render(employmentAnalysis(lang)));
+    assert.equal(amounts.length, 12);
+    assert.deepEqual(amounts.flatMap((v, i) => (v === amounts[june] ? [i] : [])), [june], lang);
+    assert.match(amounts[june], /^4[.,]640$/, lang);
   }
 });
